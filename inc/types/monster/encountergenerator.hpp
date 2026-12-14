@@ -24,6 +24,7 @@
 
 #include "types/monster/encounter.hpp"
 
+#include <algorithm>
 #include <random>
 
 namespace Sorcery {
@@ -34,16 +35,17 @@ class EncounterStore;
 class EncounterGenerator {
 
 	public:
-		explicit EncounterGenerator(const MonsterStore &store, const EncounterStore &encounters);
+		explicit EncounterGenerator(const MonsterStore &monsters, const EncounterStore &encounters);
 
 		[[nodiscard]]
-		auto generate(int monster_id) -> Encounter;
+		auto generate(int monster_id, unsigned int max_groups = 4, unsigned int max_monsters_per_group = 9)
+			-> Encounter;
 
 		[[nodiscard]]
 		auto generate_for_depth(int depth) -> Encounter;
 
 	private:
-		const MonsterStore &_store;
+		const MonsterStore &_monsters;
 		const EncounterStore &_encounters;
 
 		std::mt19937 _rng{std::random_device{}()};

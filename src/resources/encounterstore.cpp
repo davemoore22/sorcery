@@ -61,6 +61,14 @@ auto Sorcery::EncounterStore::_load(const std::filesystem::path &filename) -> bo
 		EncounterLevel level{};
 		level.depth = JsonHelper::get_int(item, "depth");
 
+		level.max_groups = JsonHelper::get_uint(item, "max_groups");
+
+		level.max_monsters_per_group = JsonHelper::get_uint(item, "max_monsters_per_group");
+
+		if (level.max_groups == 0 || level.max_groups > 4 || level.max_monsters_per_group == 0 ||
+			level.max_monsters_per_group > 9)
+			return false;
+
 		for (const auto &table_item : item["tables"]) {
 
 			if (!table_item.isObject() || !table_item["weight"].isUInt() || !table_item["ranges"].isArray() ||

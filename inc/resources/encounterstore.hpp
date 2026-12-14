@@ -42,6 +42,8 @@ struct EncounterTable {
 
 struct EncounterLevel {
 		int depth{};
+		unsigned int max_groups{4};
+		unsigned int max_monsters_per_group{9};
 		std::vector<EncounterTable> tables;
 };
 

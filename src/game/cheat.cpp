@@ -108,33 +108,19 @@ auto Sorcery::Cheat::generate_encounter() -> void {
 
 	DEBUG_LOG("debug_generate_encounter");
 
-	/* EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
+	EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
 
-	const auto encounter{generator.generate(2)};
+	for (int depth{-1}; depth >= -10; --depth) {
 
-	for (const auto &group : encounter.groups()) {
+		const auto encounter{generator.generate_for_depth(depth)};
 
-		const auto type{_ctx.resources->monsters->get(static_cast<int>(group.type_id()))};
+		DEBUG_LOGF("Encounter generated for depth {}", depth);
 
-		DEBUG_LOGF("Encounter: {} x {}", group.monsters().size(), type.get_known_name_plural());
+		for (const auto &group : encounter.groups()) {
 
-		for (const auto &monster : group.monsters()) {
+			const auto type{_ctx.resources->monsters->get(static_cast<int>(group.type_id()))};
 
-			DEBUG_LOGF("  Monster HP: {}/{}", monster.get_current_hp(), monster.get_max_hp());
-		}
-	} */
-
-	if (!_ctx.resources->encounters->loaded()) {
-
-		DEBUG_LOG("Failed to load encounter tables");
-
-	} else {
-
-		for (int depth{-1}; depth >= -10; --depth) {
-
-			const auto &level{_ctx.resources->encounters->get(depth)};
-
-			DEBUG_LOGF("Encounter depth {}: {} tables", depth, level.tables.size());
+			DEBUG_LOGF("  {} x {}", group.monsters().size(), type.get_known_name_plural());
 		}
 	}
 }

@@ -31,32 +31,31 @@
 
 #include <algorithm>
 #include <random>
+#include <vector>
 
-Sorcery::EncounterGenerator::EncounterGenerator(const MonsterStore &store, const EncounterStore &encounters)
-	: _store{store},
+Sorcery::EncounterGenerator::EncounterGenerator(const MonsterStore &monsters, const EncounterStore &encounters)
+	: _monsters{monsters},
 	  _encounters{encounters} {}
 
-auto Sorcery::EncounterGenerator::generate(int monster_id) -> Encounter {
+auto Sorcery::EncounterGenerator::generate(int monster_id, const unsigned int max_groups,
+										   const unsigned int max_monsters_per_group) -> Encounter {
 
 	Encounter encounter{};
 
-	constexpr int max_groups{4};
+	for (auto group{0u}; group < max_groups; ++group) {
 
-	for (auto group{0}; group < max_groups; ++group) {
+		const auto type{_monsters.get(monster_id)};
 
-		const auto type{_store.get(monster_id)};
-
-		const auto count{std::max(1, type.get_group_size().roll())};
+		const auto count{std::clamp(type.get_group_size().roll(), 1, static_cast<int>(max_monsters_per_group))};
 
 		encounter.add_group(MonsterGroup{type, static_cast<unsigned int>(count)});
 
-		// Determine whether another group accompanies this one.
 		const auto [partner_id, partner_chance]{type.get_partners()};
 
 		if (partner_chance == 0)
 			break;
 
-		std::uniform_int_distribution<int> roll{1, 100};
+		std::uniform_int_distribution<unsigned int> roll{1, 100};
 
 		if (roll(_rng) > std::min(partner_chance, 100u))
 			break;
@@ -67,36 +66,39 @@ auto Sorcery::EncounterGenerator::generate(int monster_id) -> Encounter {
 	return encounter;
 }
 
-auto Sorcery::EncounterGenerator::generate_for_depth(int depth) -> Encounter {
-
-	/*	if (!_encounters.has(depth))
-		return Encounter{};
+auto Sorcery::EncounterGenerator::generate_for_depth(const int depth) -> Encounter {
 
 	const auto &level{_encounters.get(depth)};
 
-	std::uniform_int_distribution<int> table_roll{1, static_cast<int>(level.tables.size())};
+	// Select one of the three encounter tables.
+	std::vector<unsigned int> table_weights{};
 
-	const auto table_index{table_roll(_rng) - 1};
+	table_weights.reserve(level.tables.size());
 
-	const auto &table{level.tables.at(static_cast<unsigned long>(table_index))};
+	for (const auto &table : level.tables)
+		table_weights.emplace_back(table.weight);
 
-	std::vector<EncounterRange> weighted_ranges{};
+	std::discrete_distribution<std::size_t> table_dist{table_weights.begin(), table_weights.end()};
 
-	for (const auto &range : table.ranges) {
-		for (auto i{0u}; i < range.weight; ++i)
-			weighted_ranges.push_back(range);
-	}
+	const auto &table{level.tables.at(table_dist(_rng))};
 
-	std::uniform_int_distribution<int> range_roll{1, static_cast<int>(weighted_ranges.size())};
+	// Select a weighted monster-ID range.
+	std::vector<unsigned int> range_weights{};
 
-	const auto range_index{range_roll(_rng) - 1};
+	range_weights.reserve(table.ranges.size());
 
-	const auto &range{weighted_ranges.at(static_cast<unsigned long>(range_index))};
+	for (const auto &range : table.ranges)
+		range_weights.emplace_back(range.weight);
 
-	std::uniform_int_distribution<int> monster_roll{range.from, range.to};
+	std::discrete_distribution<std::size_t> range_dist{range_weights.begin(), range_weights.end()};
 
-	const auto monster_id{monster_roll(_rng)};
+	const auto &range{table.ranges.at(range_dist(_rng))};
 
-	return generate(monster_id);
-	*/
+	// Select a monster uniformly within that range.
+	std::uniform_int_distribution<int> monster_dist{range.from, range.to};
+
+	const auto monster_id{monster_dist(_rng)};
+
+	// Existing generator handles group sizes and companions.
+	return generate(monster_id, level.max_groups, level.max_monsters_per_group);
 }
