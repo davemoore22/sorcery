@@ -40,6 +40,7 @@ namespace Enums {
 }
 }
 namespace Sorcery { struct Context; }
+namespace Sorcery { class Random; }
 
 namespace Sorcery {
 
@@ -114,6 +115,18 @@ class State {
 		auto buy_from_shop(const Enums::Items::TypeID item_type) -> void;
 		auto get_shop_display(ItemStore *itemstore, const Enums::Items::TypeID item_type) -> std::string;
 
+		auto seed_room_encounters(Random &random) -> void;
+		auto clear_room_encounters() -> void;
+
+		[[nodiscard]]
+		auto room_encounters_seeded() const -> bool;
+
+		[[nodiscard]]
+		auto seeded_room_encounters() const -> const std::vector<std::size_t> &;
+
+		auto has_room_encounter(std::size_t room_id) const -> bool;
+		auto clear_room_encounter(std::size_t room_id) -> void;
+
 	private:
 		// Private Methods
 		auto _clear() -> void;
@@ -135,5 +148,7 @@ class State {
 		unsigned int _turns;
 		std::vector<ConsoleMessage> _log;
 		std::array<ShopStock, 101> _shop; // Max ItemID + 1 as its 0-indexed
+		std::vector<std::size_t> _seeded_room_ids{};
+		bool _room_encounters_seeded{false};
 };
 }

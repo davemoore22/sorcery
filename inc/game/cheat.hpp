@@ -68,6 +68,7 @@ class Cheat {
 		auto start_chest_event() -> void;
 		auto show_debug() -> void;
 		auto level_up_party() -> void;
+		auto generate_encounter() -> void;
 
 		static const Action _actions[];
 };
