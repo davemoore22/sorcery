@@ -23,7 +23,10 @@ target_sources(sorcery_types PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/item/item.cpp
 	${CMAKE_CURRENT_LIST_DIR}/item/itemtype.cpp
 	${CMAKE_CURRENT_LIST_DIR}/meta.cpp
+	${CMAKE_CURRENT_LIST_DIR}/monster/encounter.cpp
+	${CMAKE_CURRENT_LIST_DIR}/monster/encountergenerator.cpp
 	${CMAKE_CURRENT_LIST_DIR}/monster/monster.cpp
+	${CMAKE_CURRENT_LIST_DIR}/monster/monstergroup.cpp
 	${CMAKE_CURRENT_LIST_DIR}/monster/monstertype.cpp
 	${CMAKE_CURRENT_LIST_DIR}/scopedtimer.cpp
 	${CMAKE_CURRENT_LIST_DIR}/state.cpp
