@@ -90,6 +90,7 @@ auto Sorcery::Training::start() -> int {
 				if (_ctx.ui->popup_manager->active())
 					_ctx.ui->popup_manager->close();
 
+				_ctx.controller->go_to(Enums::Screen::EDGEOFTOWN);
 				return BACK_TO_EDGE_OF_TOWN;
 			}
 		}

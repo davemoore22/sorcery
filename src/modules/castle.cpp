@@ -163,8 +163,8 @@ auto Sorcery::Castle::start() -> int {
 											  _ctx.controller->get_character(Enums::CharacterSlot::INSPECT))};
 			if (result == ABORT_GAME)
 				return ABORT_GAME;
-			_inspect->stop(INSPECT_MODE_BASE | INSPECT_MODE_ACTIONS);
-			_ctx.controller->clear_character(Enums::CharacterSlot::INSPECT);
+			_inspect->stop(INSPECT_MODE_BASE);
+			_ctx.controller->go_to(Enums::Screen::CASTLE);
 		}
 	}
 

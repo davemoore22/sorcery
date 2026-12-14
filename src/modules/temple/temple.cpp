@@ -83,6 +83,7 @@ auto Sorcery::Temple::start() -> int {
 				if (_ctx.ui->popup_manager->active())
 					_ctx.ui->popup_manager->close();
 
+				_ctx.controller->go_to(Enums::Screen::CASTLE);
 				return BACK_TO_CASTLE;
 			}
 		}
