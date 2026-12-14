@@ -31,19 +31,20 @@
 #include "core/debug.hpp"					// for DEBUG_LOG, DEBUG_LOGF
 #include "core/define.hpp"					// for EXPEDITION_GOTO
 #include "core/enum.hpp"					// for Screen, CharacterSlot
-#include "core/resources.hpp"				// for Resources
-#include "display/ui/popupmanager.hpp"		// for PopupManager
-#include "display/ui/ui.hpp"				// for UI, TransientMode, Trans...
-#include "drawables/define.hpp"				// for ABORT_GAME, INSPECT_MODE...
-#include "drawables/drawable.hpp"			// for DrawableResult, Drawable...
-#include "engine/automap.hpp"				// for Automap
-#include "engine/chest.hpp"					// for Chest
-#include "engine/define.hpp"				// for MAP_SIZE, MOVE_BACKWARD
-#include "engine/enum.hpp"					// for Result
-#include "engine/graveyard.hpp"				// for Graveyard
-#include "engine/victory.hpp"				// for Victory
-#include "frontend/options.hpp"				// for Options
-#include "game/game.hpp"					// for Game
+#include "core/random.hpp"
+#include "core/resources.hpp"		   // for Resources
+#include "display/ui/popupmanager.hpp" // for PopupManager
+#include "display/ui/ui.hpp"		   // for UI, TransientMode, Trans...
+#include "drawables/define.hpp"		   // for ABORT_GAME, INSPECT_MODE...
+#include "drawables/drawable.hpp"	   // for DrawableResult, Drawable...
+#include "engine/automap.hpp"		   // for Automap
+#include "engine/chest.hpp"			   // for Chest
+#include "engine/define.hpp"		   // for MAP_SIZE, MOVE_BACKWARD
+#include "engine/enum.hpp"			   // for Result
+#include "engine/graveyard.hpp"		   // for Graveyard
+#include "engine/victory.hpp"		   // for Victory
+#include "frontend/options.hpp"		   // for Options
+#include "game/game.hpp"			   // for Game
 #include "game/spellcasting.hpp"
 #include "modules/tavern/inspect.hpp"	 // for Inspect
 #include "modules/tavern/reorder.hpp"	 // for Reorder
@@ -544,12 +545,16 @@ auto Sorcery::Engine::_set_tile_explored(const Coordinate loc) -> void {
 auto Sorcery::Engine::_go_to_location(const int depth, const Coordinate loc, const Enums::Map::Direction dir) -> void {
 
 	Level level{_ctx.resources->levels->get(depth).value()};
+	const auto previous_depth{_ctx.game->state->get_depth()};
 	_ctx.game->state->set_current_level(&level);
 	_ctx.game->state->set_player_pos(loc);
 	_ctx.game->state->set_player_prev_depth(_ctx.game->state->get_depth());
 	_ctx.game->state->set_depth(depth);
 	_ctx.game->state->set_player_facing(dir);
 	_set_tile_explored(_ctx.game->state->get_player_pos());
+
+	if (depth != previous_depth)
+		_seed_room_encounters();
 }
 
 auto Sorcery::Engine::_start_expedition(const int mode) -> void {
@@ -584,6 +589,9 @@ auto Sorcery::Engine::_start_expedition(const int mode) -> void {
 
 		(void)_process_current_tile();
 	}
+
+	if (!_ctx.game->state->room_encounters_seeded())
+		_seed_room_encounters();
 }
 
 // Remember Y is reversed
@@ -1320,8 +1328,10 @@ auto Sorcery::Engine::_apply_tile_environment(const Tile &tile) -> void {
 
 auto Sorcery::Engine::_process_tile_entry(const Coordinate from, const Coordinate to) -> bool {
 
-	const auto depth{_ctx.game->state->get_depth()};
+	auto &state{*_ctx.game->state};
+	const auto depth{state.get_depth()};
 
+	// Preserve existing guaranteed encounters.
 	if (_triggers_guaranteed_encounter(depth, from, to)) {
 
 		DEBUG_LOG("Player triggered guaranteed encounter");
@@ -1331,6 +1341,18 @@ auto Sorcery::Engine::_process_tile_entry(const Coordinate from, const Coordinat
 		return true;
 	}
 
+	// Check whether we have entered a different room.
+	const auto from_room{state.level->room_at(from)};
+	const auto to_room{state.level->room_at(to)};
+
+	if (to_room && from_room != to_room && state.has_room_encounter(*to_room)) {
+
+		DEBUG_LOGF("Player entered seeded room {} on level {}", *to_room, depth);
+
+		// Eventually start the room encounter here.
+	}
+
+	// Continue processing ordinary tile events.
 	return _process_current_tile();
 }
 
@@ -1464,4 +1486,15 @@ auto Sorcery::Engine::handle_malor_outcome(const Magic::MalorOutcome outcome) ->
 
 		break;
 	}
+}
+
+auto Sorcery::Engine::_seed_room_encounters() -> void {
+
+	auto &state{*_ctx.game->state};
+
+	state.seed_room_encounters(*_ctx.random);
+
+	const auto &selected{state.seeded_room_encounters()};
+
+	DEBUG_LOGF("Level {}: seeded {} of {} rooms", state.get_depth(), selected.size(), state.level->room_count());
 }

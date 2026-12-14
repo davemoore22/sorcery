@@ -21,10 +21,12 @@
 // the resulting work.
 
 #include "types/world/level.hpp"
+#include "core/debug.hpp"
 #include "core/macro.hpp" // for SPLIT
-#include <cstdlib>		  // for abs
-#include <format>		  // for format
-#include <functional>	  // for invoke
+#include <array>
+#include <cstdlib>	  // for abs
+#include <format>	  // for format
+#include <functional> // for invoke
 #include <utility>
 #include <vector> // for vector
 
@@ -57,6 +59,8 @@ Sorcery::Level::Level(const Level &other)
 	  _size{other._size} {
 
 	_tiles = other._tiles;
+	_room_ids = other._room_ids;
+	_rooms = other._rooms;
 }
 
 auto Sorcery::Level::operator=(const Level &other) -> Level & {
@@ -67,6 +71,8 @@ auto Sorcery::Level::operator=(const Level &other) -> Level & {
 	_bottom_left = other._bottom_left;
 	_size = other._size;
 	_tiles = other._tiles;
+	_room_ids = other._room_ids;
+	_rooms = other._rooms;
 
 	return *this;
 }
@@ -98,22 +104,26 @@ auto Sorcery::Level::top_right() const -> Coordinate {
 
 auto Sorcery::Level::wrap_bottom_left() const -> Coordinate {
 
-	return Coordinate{_bottom_left.x + 1, _bottom_left.y};
+	const auto padding{_bottom_left.x < 0 ? -_bottom_left.x : 0};
+
+	return Coordinate{_bottom_left.x + padding, _bottom_left.y};
 }
 
 auto Sorcery::Level::wrap_size() const -> Size {
 
-	return Size{_size.w - 1, _size.h - 1};
+	const auto origin{wrap_bottom_left()};
+	const auto x_padding{static_cast<unsigned int>(origin.x - _bottom_left.x)};
+	const auto y_padding{_size.h > 20 ? _size.h - 20 : 0u};
+
+	return Size{_size.w - x_padding, _size.h - y_padding};
 }
 
 auto Sorcery::Level::wrap_top_right() const -> Coordinate {
 
-	// 2 here instead of 1 to fix issue with GC data starting at -1,0 and thus
-	// having an extra square on top (its 21x21 squares)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnarrowing"
-	return Coordinate{_bottom_left.x + _size.w - 1, _bottom_left.y + _size.h - 2};
-#pragma GCC diagnostic pop
+	const auto origin{wrap_bottom_left()};
+	const auto dimensions{wrap_size()};
+
+	return Coordinate{origin.x + static_cast<int>(dimensions.w) - 1, origin.y + static_cast<int>(dimensions.h) - 1};
 }
 
 auto Sorcery::Level::size() const -> Size {
@@ -135,11 +145,16 @@ auto Sorcery::Level::in(const Coordinate loc) const -> bool {
 auto Sorcery::Level::load(const Json::Value row_data, const Json::Value note_data) -> bool {
 
 	_create();
+
 	_load_simple_walls(row_data);
 	_fill_in_simple_walls();
 	_set_complicated_walls(row_data);
+
 	_load_markers(row_data);
+
 	_load_metadata(note_data);
+
+	_identify_rooms();
 
 	return true;
 }
@@ -153,6 +168,9 @@ auto Sorcery::Level::set(const Level *other) -> void {
 	_size = other->_size;
 
 	_tiles = other->_tiles;
+
+	_room_ids = other->_room_ids;
+	_rooms = other->_rooms;
 }
 
 auto Sorcery::Level::at(const Coordinate loc) -> Tile & {
@@ -257,6 +275,8 @@ auto Sorcery::Level::get_delta_y(const int y, const int delta) const -> int {
 auto Sorcery::Level::_create() -> void {
 
 	_tiles.clear();
+	_room_ids.clear();
+	_rooms.clear();
 
 	// Create the blank tiles because GC export data doesn't always include
 	// empty tiles to save space in the export
@@ -420,10 +440,19 @@ auto Sorcery::Level::_load_markers(const Json::Value row_data) -> bool {
 			})};
 
 			_update_tile_markers(Coordinate{x, y}, darkness, marker, terrain);
+
+			// Grid Cartographer red field indicates a room square
+			if (tile.isMember("fx") && tile["fx"].asString().contains('r'))
+				_tiles.at(Coordinate{x, y}).set(Enums::Tile::Properties::ROOM);
 		}
 	}
 
 	return true;
+}
+
+auto Sorcery::Level::is_room(const Coordinate loc) const -> bool {
+
+	return _tiles.at(loc).is(Enums::Tile::Properties::ROOM);
 }
 
 auto Sorcery::Level::_set_complicated_walls(const Json::Value row_data) -> bool {
@@ -537,96 +566,29 @@ auto Sorcery::Level::_fill_in_simple_walls() -> bool {
 
 auto Sorcery::Level::_set_other_simple_edges(const Coordinate location) -> void {
 
-	auto &tile{_tiles.at(location)};
 	using enum Enums::Map::Direction;
-	auto north_edge{tile.wall(NORTH)};
 	using enum Enums::Tile::Edge;
-	if (north_edge == NO_EDGE) {
 
-		// Check north adjacent wall (i.e. south wall of above tile)
-		auto adj_north{_tiles.at(Coordinate{location.x, get_delta_y(location.y, 1)})};
-		auto adj_north_edge{adj_north.wall(SOUTH)};
+	auto &tile{_tiles.at(location)};
 
-		switch (adj_north_edge) {
-		case UNLOCKED_DOOR:
-			[[fallthrough]];
-		case WALL:
-			[[fallthrough]];
-		case SECRET_DOOR: // TODO:: secret walls
-			[[fallthrough]];
-		case LOCKED_DOOR:
-			tile.set(NORTH, adj_north_edge);
-			break;
-		default:
-			break;
-		}
-	}
+	const auto fill_if_missing = [&](const Enums::Map::Direction direction, const Enums::Map::Direction opposite,
+									 const Coordinate adjacent) -> void {
+		if (tile.wall(direction) != NO_EDGE)
+			return;
 
-	auto south_edge{tile.wall(SOUTH)};
-	if (south_edge == NO_EDGE) {
+		const auto edge{_tiles.at(adjacent).wall(opposite)};
 
-		// Check south adjacent wall (i.e. borth wall of below tile)
-		auto adj_south{_tiles.at(Coordinate{location.x, get_delta_y(location.y, -1)})};
-		auto adj_south_edge{adj_south.wall(NORTH)};
+		if (edge != NO_EDGE)
+			tile.set(direction, edge);
+	};
 
-		switch (adj_south_edge) {
-		case UNLOCKED_DOOR:
-			[[fallthrough]];
-		case WALL:
-			[[fallthrough]];
-		case SECRET_DOOR:
-			[[fallthrough]];
-		case LOCKED_DOOR:
-			tile.set(SOUTH, adj_south_edge);
-			break;
-		default:
-			break;
-		}
-	}
+	fill_if_missing(NORTH, SOUTH, Coordinate{location.x, get_delta_y(location.y, 1)});
 
-	auto west_edge{tile.wall(WEST)};
-	if (west_edge == NO_EDGE) {
+	fill_if_missing(SOUTH, NORTH, Coordinate{location.x, get_delta_y(location.y, -1)});
 
-		// Check west adjacent wall (i.e. east wall of left tile)
-		auto adj_west{_tiles.at(Coordinate{get_delta_x(location.x, -1), location.y})};
-		auto adj_west_edge{adj_west.wall(EAST)};
+	fill_if_missing(EAST, WEST, Coordinate{get_delta_x(location.x, 1), location.y});
 
-		switch (adj_west_edge) {
-		case UNLOCKED_DOOR:
-			[[fallthrough]];
-		case WALL:
-			[[fallthrough]];
-		case SECRET_DOOR:
-			[[fallthrough]];
-		case LOCKED_DOOR:
-			tile.set(WEST, adj_west_edge);
-			break;
-		default:
-			break;
-		}
-	}
-
-	auto east_edge{tile.wall(EAST)};
-	if (east_edge == NO_EDGE) {
-
-		// Check west adjacent wall (i.e. east wall of left tile)
-		auto adj_east{_tiles.at(Coordinate{get_delta_x(location.x, 1), location.y})};
-		auto adj_east_edge{adj_east.wall(WEST)};
-
-		switch (adj_east_edge) {
-		case UNLOCKED_DOOR:
-			[[fallthrough]];
-		case WALL:
-			[[fallthrough]];
-		case SECRET_DOOR:
-			[[fallthrough]];
-		case LOCKED_DOOR:
-			tile.set(EAST, adj_east_edge);
-			break;
-		default:
-			break;
-		}
-	}
+	fill_if_missing(WEST, EAST, Coordinate{get_delta_x(location.x, -1), location.y});
 }
 
 auto Sorcery::Level::name() const -> std::string {
@@ -930,4 +892,96 @@ auto Sorcery::Level::_convert_edge_nw(const unsigned int wall) const -> std::opt
 auto Sorcery::Level::at(const int x, const int y) const -> const Tile & {
 
 	return _tiles.at(Coordinate{x, y});
+}
+
+auto Sorcery::Level::_identify_rooms() -> void {
+
+	using Direction = Enums::Map::Direction;
+	using Edge = Enums::Tile::Edge;
+
+	constexpr std::array<std::pair<Direction, Direction>, 4> directions{{
+		{Direction::NORTH, Direction::SOUTH},
+		{Direction::SOUTH, Direction::NORTH},
+		{Direction::EAST, Direction::WEST},
+		{Direction::WEST, Direction::EAST},
+	}};
+
+	_room_ids.clear();
+	_rooms.clear();
+
+	const auto first{wrap_bottom_left()};
+	const auto last{wrap_top_right()};
+
+	// Scan the playable area, bottom-left to top-right.
+	for (auto y{first.y}; y <= last.y; ++y) {
+		for (auto x{first.x}; x <= last.x; ++x) {
+
+			const Coordinate start{x, y};
+
+			// Ignore corridors and previously identified room squares.
+			if (!is_room(start) || _room_ids.contains(start))
+				continue;
+
+			// Create a new room.
+			const auto room_id{_rooms.size()};
+
+			_rooms.emplace_back();
+
+			std::vector<Coordinate> pending{start};
+			_room_ids.emplace(start, room_id);
+
+			// Iterative flood-fill.
+			while (!pending.empty()) {
+
+				const auto current{pending.back()};
+				pending.pop_back();
+
+				_rooms[room_id].push_back(current);
+
+				const auto &tile{at(current)};
+
+				for (const auto &[direction, opposite] : directions) {
+
+					// Walls and doors always separate rooms.
+					if (tile.wall(direction) != Edge::NO_EDGE)
+						continue;
+
+					// Level::at() already handles map wrapping.
+					const auto &adjacent{at(current, direction, 0, 1)};
+
+					const auto next{adjacent.loc()};
+
+					// The neighbouring square must also be a room.
+					if (!adjacent.is(Enums::Tile::Properties::ROOM))
+						continue;
+
+					// Check the opposite edge for asymmetric geometry.
+					if (adjacent.wall(opposite) != Edge::NO_EDGE)
+						continue;
+
+					// Avoid processing the same square twice.
+					if (_room_ids.contains(next))
+						continue;
+
+					_room_ids.emplace(next, room_id);
+					pending.push_back(next);
+				}
+			}
+		}
+	}
+}
+
+auto Sorcery::Level::room_at(const Coordinate loc) const -> std::optional<std::size_t> {
+
+	const auto it{_room_ids.find(loc)};
+
+	if (it == _room_ids.end())
+		return std::nullopt;
+
+	return it->second;
+}
+
+auto Sorcery::Level::room_count() const -> std::size_t {
+
+	return _rooms.size();
 }
