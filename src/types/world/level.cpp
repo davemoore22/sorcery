@@ -168,6 +168,9 @@ auto Sorcery::Level::set(const Level *other) -> void {
 	_size = other->_size;
 
 	_tiles = other->_tiles;
+
+	_room_ids = other->_room_ids;
+	_rooms = other->_rooms;
 }
 
 auto Sorcery::Level::at(const Coordinate loc) -> Tile & {
