@@ -27,20 +27,13 @@
 #include "core/debug.hpp"				  // for DEBUG_LOG
 #include "core/resources.hpp"			  // for Resources
 #include "game/game.hpp"				  // for Game
-#include "resources/encounterstore.hpp"	  // for EncounterStore
 #include "resources/itemstore.hpp"		  // for ItemStore
-#include "resources/monsterstore.hpp"	  // for MonsterStore
 #include "types/character/character.hpp"  // for Character
 #include "types/character/create.hpp"	  // for CharacterCreate
 #include "types/character/inventory.hpp"  // for Inventory
 #include "types/enum.hpp"				  // for TypeID, TypeID::LONG_SWORD
 #include "types/item/item.hpp"			  // for Item
 #include "types/meta.hpp"				  // for enum_cast
-#include "types/monster/encounter.hpp"	  // for Encounter
-#include "types/monster/encountergenerator.hpp"
-#include "types/monster/monster.hpp"
-#include "types/monster/monstergroup.hpp" // for MonsterGroup
-#include "types/monster/monstertype.hpp"  // for MonsterType
 #include "types/state.hpp"				  // for State
 #include <functional>					  // for invoke
 #include <map>							  // for map
@@ -67,7 +60,6 @@ const Cheat::Action Cheat::_actions[]{
 	{"Toggle MAPORFIC", &Cheat::toggle_shield},
 	{"Give party quest items", &Cheat::give_party_quest_items},
 	{"Start chest event", &Cheat::start_chest_event},
-	{"Generate encounter", &Cheat::generate_encounter},
 	{"Toggle debug display", &Cheat::show_debug},
 };
 
@@ -102,26 +94,6 @@ auto Sorcery::Cheat::harm_party_to_min() -> void {
 		auto &cur_char{_game.characters.at(idx)};
 		const auto hp{_ctx.get_random(Enums::System::Random::D4)};
 		cur_char.set_current_hp(hp);
-	}
-}
-auto Sorcery::Cheat::generate_encounter() -> void {
-
-	DEBUG_LOG("debug_generate_encounter");
-
-	EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
-
-	for (int depth{-1}; depth >= -10; --depth) {
-
-		const auto encounter{generator.generate_for_depth(depth)};
-
-		DEBUG_LOGF("Encounter generated for depth {}", depth);
-
-		for (const auto &group : encounter.groups()) {
-
-			const auto type{_ctx.resources->monsters->get(static_cast<int>(group.type_id()))};
-
-			DEBUG_LOGF("  {} x {}", group.monsters().size(), type.get_known_name_plural());
-		}
 	}
 }
 

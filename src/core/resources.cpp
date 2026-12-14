@@ -21,14 +21,13 @@
 // the resulting work.
 
 #include "core/resources.hpp"
-#include "core/context.hpp"				// for Context
-#include "resources/define.hpp"			// for ITEMS_FILE, MAPS_FILE, MONSTER...
-#include "resources/encounterstore.hpp" // for EncounterStore
-#include "resources/itemstore.hpp"		// for ItemStore
-#include "resources/levelstore.hpp"		// for LevelStore
-#include "resources/monsterstore.hpp"	// for MonsterStore
-#include "resources/savestore.hpp"		// for SaveStore
-#include "resources/spellstore.hpp"		// for SpellStore
+#include "core/context.hpp"			  // for Context
+#include "resources/define.hpp"		  // for ITEMS_FILE, MAPS_FILE, MONSTER...
+#include "resources/itemstore.hpp"	  // for ItemStore
+#include "resources/levelstore.hpp"	  // for LevelStore
+#include "resources/monsterstore.hpp" // for MonsterStore
+#include "resources/savestore.hpp"	  // for SaveStore
+#include "resources/spellstore.hpp"	  // for SpellStore
 
 /// @brief
 /// @param ctx
@@ -36,7 +35,6 @@ Sorcery::Resources::Resources(Context &ctx)
 	: _ctx{ctx} {
 
 	monsters = std::make_unique<MonsterStore>(_ctx.get_file(MONSTERS_FILE));
-	encounters = std::make_unique<EncounterStore>(_ctx.get_file(ENCOUNTERS_FILE));
 	items = std::make_unique<ItemStore>(_ctx, _ctx.get_file(ITEMS_FILE));
 	levels = std::make_unique<LevelStore>(_ctx.get_file(MAPS_FILE));
 	spells = std::make_unique<SpellStore>(_ctx);

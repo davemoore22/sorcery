@@ -95,7 +95,6 @@
 			"--quickstart",
 			"--start-engine",
 			"--Dgo-to",
-			"--debug",
 			"--profile"
 		]
 	},

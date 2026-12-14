@@ -112,8 +112,6 @@ class Engine final : public Module {
 		auto _start_chest() -> int;
 		auto _show_elevator_modal(const Elevator &elevator) -> void;
 
-		auto _seed_room_encounters() -> void;
-
 		// Private Members
 		std::unique_ptr<Options> _options;
 		std::unique_ptr<Reorder> _reorder;

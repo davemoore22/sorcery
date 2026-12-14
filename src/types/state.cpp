@@ -21,9 +21,8 @@
 // the resulting work.
 
 #include "types/state.hpp"
-#include "common/enum.hpp"	// for MessageType, Direction
-#include "core/context.hpp" // for Context
-#include "core/random.hpp"
+#include "common/enum.hpp"		   // for MessageType, Direction
+#include "core/context.hpp"		   // for Context
 #include "core/system.hpp"		   // for System
 #include "resources/itemstore.hpp" // for ItemStore
 #include "types/item/itemtype.hpp" // for ItemType
@@ -32,10 +31,9 @@
 #include <format>				   // for format
 #include <functional>			   // for invoke
 #include <iterator>				   // for distance, end
-#include <numeric>
-#include <print>	   // for println
-#include <string_view> // for literals
-#include <utility>	   // for to_underlying
+#include <print>				   // for println
+#include <string_view>			   // for literals
+#include <utility>				   // for to_underlying
 
 namespace Sorcery {
 namespace Enums {
@@ -102,8 +100,6 @@ auto Sorcery::State::_clear() -> void {
 	_turns = 0;
 
 	_log.clear();
-
-	clear_room_encounters();
 }
 
 /// @brief
@@ -249,8 +245,6 @@ auto Sorcery::State::_restart_expedition() -> void {
 	_player_pos = Coordinate{0, 0};
 	_player_depth = -1;
 	_light_turns = 0;
-
-	clear_room_encounters();
 }
 
 /// @brief
@@ -580,68 +574,4 @@ auto Sorcery::State::get_shop_display(ItemStore *itemstore, const Enums::Items::
 	const std::string line{std::format("{:>16} {:<5} {:>7} GP", item.get_display_name(), flag, item.get_value())};
 
 	return line;
-}
-
-auto Sorcery::State::seed_room_encounters(Random &random) -> void {
-
-	clear_room_encounters();
-
-	if (!level)
-		return;
-
-	// Build a list of every room ID on the current level.
-	std::vector<std::size_t> candidates(level->room_count());
-
-	std::iota(candidates.begin(), candidates.end(), std::size_t{0});
-
-	constexpr std::size_t max_encounters{9};
-
-	const auto count{std::min(max_encounters, candidates.size())};
-
-	_seeded_room_ids.reserve(count);
-
-	// Partial Fisher-Yates shuffle.
-	for (std::size_t i{0}; i < count; ++i) {
-
-		const auto j{static_cast<std::size_t>(
-			random.get(static_cast<unsigned int>(i), static_cast<unsigned int>(candidates.size() - 1)))};
-
-		std::swap(candidates[i], candidates[j]);
-
-		_seeded_room_ids.push_back(candidates[i]);
-	}
-
-	// Easier to inspect and search later.
-	std::ranges::sort(_seeded_room_ids);
-
-	_room_encounters_seeded = true;
-}
-
-auto Sorcery::State::clear_room_encounters() -> void {
-
-	_seeded_room_ids.clear();
-	_room_encounters_seeded = false;
-}
-
-auto Sorcery::State::room_encounters_seeded() const -> bool {
-
-	return _room_encounters_seeded;
-}
-
-auto Sorcery::State::seeded_room_encounters() const -> const std::vector<std::size_t> & {
-
-	return _seeded_room_ids;
-}
-
-auto Sorcery::State::has_room_encounter(const std::size_t room_id) const -> bool {
-
-	return std::ranges::binary_search(_seeded_room_ids, room_id);
-}
-
-auto Sorcery::State::clear_room_encounter(const std::size_t room_id) -> void {
-
-	const auto it{std::ranges::lower_bound(_seeded_room_ids, room_id)};
-
-	if (it != _seeded_room_ids.end() && *it == room_id)
-		_seeded_room_ids.erase(it);
 }

@@ -13,7 +13,6 @@ target_link_libraries(sorcery_resources PUBLIC
 
 target_sources(sorcery_resources PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/componentstore.cpp
-	${CMAKE_CURRENT_LIST_DIR}/encounterstore.cpp
 	${CMAKE_CURRENT_LIST_DIR}/filestore.cpp
 	${CMAKE_CURRENT_LIST_DIR}/fontstore.cpp
 	${CMAKE_CURRENT_LIST_DIR}/imagehandle.cpp

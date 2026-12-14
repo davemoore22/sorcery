@@ -29,7 +29,6 @@ namespace Sorcery { class LevelStore; }
 namespace Sorcery { class MonsterStore; }
 namespace Sorcery { class SaveStore; }
 namespace Sorcery { class SpellStore; }
-namespace Sorcery { class EncounterStore; }
 namespace Sorcery { struct Context; }
 
 namespace Sorcery {
@@ -45,7 +44,6 @@ class Resources {
 		std::unique_ptr<MonsterStore> monsters;
 		std::unique_ptr<SpellStore> spells;
 		std::unique_ptr<SaveStore> saves;
-		std::unique_ptr<EncounterStore> encounters;
 
 	private:
 		Context &_ctx;

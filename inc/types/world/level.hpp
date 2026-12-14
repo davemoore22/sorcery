@@ -79,14 +79,7 @@ class Level {
 		auto wrap_bottom_left() const -> Coordinate;
 		auto wrap_size() const -> Size;
 		auto wrap_top_right() const -> Coordinate;
-
 		auto clear_event(const Coordinate loc) -> void;
-		[[nodiscard]]
-		auto is_room(Coordinate loc) const -> bool;
-		[[nodiscard]]
-		auto room_at(Coordinate loc) const -> std::optional<std::size_t>;
-		[[nodiscard]]
-		auto room_count() const -> std::size_t;
 
 	private:
 		// Private Members - need getters for these (bot not setters)
@@ -97,8 +90,6 @@ class Level {
 		Size _size;
 		std::map<Coordinate, Tile> _tiles;
 		std::map<std::string, Enums::Map::Event> _event_mappings;
-		std::map<Coordinate, std::size_t> _room_ids{};
-		std::vector<std::vector<Coordinate>> _rooms{};
 
 		// Private Methods
 		auto _add_tile(const Coordinate location) -> void;
@@ -120,7 +111,6 @@ class Level {
 								  const unsigned int terrain) -> void;
 		auto _map_event_types(const std::string &string) const -> std::optional<Enums::Map::Event>;
 		auto _add_event_mappings() -> void;
-		auto _identify_rooms() -> void;
 };
 
 }
