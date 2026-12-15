@@ -34,7 +34,6 @@
 #include "modules/restart.hpp"				// for Restart
 #include "modules/tavern/inspect.hpp"		// for Inspect
 #include "training/training.hpp"			// for Training
-#include "types/enum.hpp"					// for DialogType
 #include <SDL_events.h>						// for SDL_PollEvent
 #include <any>								// for any
 
@@ -91,14 +90,10 @@ auto Sorcery::EdgeOfTown::start(const int mode) -> int {
 
 			if (_ctx.controller->input->back(event)) {
 
-				if (_ctx.ui->popup_manager->active()) {
-
+				if (_ctx.ui->popup_manager->active())
 					_ctx.ui->popup_manager->close();
-
-				} else {
-
-					_ctx.ui->popup_manager->open_dialog("main_menu:dialog_leave", Enums::Layout::DialogType::CONFIRM);
-				}
+				else
+					_ctx.controller->go_to(Enums::Screen::CASTLE);
 
 				continue;
 			}

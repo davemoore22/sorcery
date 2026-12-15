@@ -86,6 +86,7 @@ auto Sorcery::Roster::start() -> int {
 				if (_ctx.ui->popup_manager->active())
 					_ctx.ui->popup_manager->close();
 
+				_ctx.controller->go_to(Enums::Screen::TRAINING);
 				return BACK_TO_TRAINING_GROUNDS;
 			}
 		}
