@@ -30,6 +30,7 @@
 #include <chrono>	   // for seconds, milliseconds, steady_clock, time_point
 #include <cstddef>	   // for size_t
 #include <cstdint>	   // for uint32_t
+#include <deque>	   // for deque
 #include <map>		   // for map
 #include <memory>	   // for unique_ptr, shared_ptr
 #include <optional>	   // for optional, nullopt, nullopt_t
@@ -101,6 +102,13 @@ struct TransientMessage {
 		std::chrono::steady_clock::time_point expires;
 		TransientWidth width{TransientWidth::FIT_TEXT};
 		TransientMode mode{TransientMode::DISMISS_ON_ACTION};
+};
+
+struct QueuedTransient {
+		std::string text;
+		std::chrono::milliseconds duration{};
+		TransientWidth width{TransientWidth::FIT_TEXT};
+		TransientMode mode{TransientMode::UNTIL_EXPIRY};
 };
 
 class UI {
@@ -176,6 +184,9 @@ class UI {
 		auto show_transient(std::string text, std::chrono::milliseconds duration = std::chrono::seconds{2},
 							TransientWidth width = TransientWidth::FIT_TEXT,
 							TransientMode mode = TransientMode::DISMISS_ON_ACTION) -> void;
+		auto queue_transient(std::string text, std::chrono::milliseconds duration = std::chrono::seconds{2},
+							TransientWidth width = TransientWidth::FIT_TEXT,
+							TransientMode mode = TransientMode::UNTIL_EXPIRY) -> void;
 		auto clear_transient() -> void;
 		auto clear_transient_on_action() -> void;
 
@@ -277,6 +288,7 @@ class UI {
 		std::vector<unsigned int> _attract_data;
 		std::string _imgui_ini_path;
 		std::optional<TransientMessage> _transient_message;
+		std::deque<QueuedTransient> _transient_queue;
 		int _ui_music_volume_setting{100};
 
 		std::optional<Enums::Magic::SpellID> _character_spell_selected;

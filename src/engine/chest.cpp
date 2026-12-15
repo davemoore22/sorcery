@@ -39,6 +39,7 @@
 #include <algorithm>					 // for find
 #include <any>							 // for any
 #include <chrono>						 // for chrono_literals
+#include <cstdint>
 #include <cstdlib>						 // for abs, size_t
 #include <format>						 // for format
 #include <iterator>						 // for distance
@@ -58,16 +59,18 @@ Sorcery::Chest::~Chest() {}
 
 auto Sorcery::Chest::_initialise() -> bool {
 
-	//_state.actual_trap = _random_trap();
-	_state.actual_trap = Enums::Traps::Type::ALARM;
 	_state.state = Enums::Chests::State::MENU;
 	_state.completion = Enums::Chests::Result::OPENED;
+	_state.actual_trap = Enums::Traps::Type::NONE;
 	_state.actor.reset();
+	_state.selected_trap.reset();
 	_state.inspected.fill(false);
+	_state.result.clear();
+	_reward.reset();
 
 	return true;
 }
-auto Sorcery::Chest::start(void) -> Enums::Chests::Result {
+auto Sorcery::Chest::start(RewardResult reward, const std::uint8_t trap_mask) -> Enums::Chests::Result {
 
 	_ctx.controller->go_to(Enums::Screen::CHEST);
 	_ctx.controller->initialise();
@@ -79,6 +82,11 @@ auto Sorcery::Chest::start(void) -> Enums::Chests::Result {
 	_ctx.controller->clear_character(Enums::CharacterSlot::TRAP);
 
 	_initialise();
+	_reward.emplace(std::move(reward));
+	_state.actual_trap = _select_trap(trap_mask);
+
+	DEBUG_LOGF("Chest reward {}: {} gold, {} item(s), trap {}", _reward->reward_id, _reward->gold,
+				   _reward->items.size(), std::to_underlying(_state.actual_trap));
 
 	fade_in_with_int(Enums::Screen::CHEST, QUICK_FADE, std::to_underlying(_state.state));
 
@@ -142,7 +150,6 @@ auto Sorcery::Chest::start(void) -> Enums::Chests::Result {
 		// Chest has been resolved. Allow any result transient to finish before returning to the engine
 		if (_state.state == Enums::Chests::State::DONE && !_ctx.ui->has_transient()) {
 
-			// TODO: add chest effects
 			return _state.completion;
 		}
 
@@ -151,6 +158,17 @@ auto Sorcery::Chest::start(void) -> Enums::Chests::Result {
 	}
 
 	return Enums::Chests::Result::ABORT;
+}
+
+// Transfer pending treasure exactly once, and only for an opened chest.
+// Alarm and teleport results must be resolved separately before rewards are awarded.
+auto Sorcery::Chest::take_reward() -> std::optional<RewardResult> {
+
+	if (_state.state != Enums::Chests::State::DONE ||
+		_state.completion != Enums::Chests::Result::OPENED)
+		return std::nullopt;
+
+	return std::exchange(_reward, std::nullopt);
 }
 
 auto Sorcery::Chest::_show_trap_modal() -> void {
@@ -697,6 +715,55 @@ auto Sorcery::Chest::_random_trap() const -> Enums::Traps::Type {
 
 	default:
 		std::unreachable();
+	}
+}
+
+auto Sorcery::Chest::_select_trap(const std::uint8_t trap_mask) const -> Enums::Traps::Type {
+
+	using enum Enums::Traps::Type;
+
+	const auto sub_type{_ctx.random->get(0u, 4u)};
+
+	// Only bits 1..7 describe actionable traps (bit 0 is the trapless type).
+	if ((trap_mask & 0xFEu) == 0u)
+		return NONE;
+
+	// Pascal GTTRAPTY: dungeon levels are zero-based for this calculation.
+	const auto level{std::max(0, std::abs(_ctx.game->state->get_depth()) - 1)};
+	if (_ctx.random->get(0u, 14u) > static_cast<unsigned int>(4 + level))
+		return NONE;
+
+	auto remaining{static_cast<int>(_ctx.random->get(0u, 99u))};
+	auto category{0u};
+
+	while (remaining > 0) {
+		do {
+			if (category < 7u) {
+				remaining -= category == 3u ? 5 : 1;
+				++category;
+			} else {
+				category = 1u;
+			}
+		} while ((trap_mask & (1u << category)) == 0u);
+	}
+
+	switch (category) {
+	case 0: return NONE;
+	case 1: return POISON_NEEDLE;
+	case 2: return GAS_BOMB;
+	case 3:
+		switch (sub_type) {
+		case 0: return CROSSBOW_BOLT;
+		case 1: return EXPLODING_BOX;
+		case 2: return SPLINTERS;
+		case 3: return BLADES;
+		default: return STUNNER;
+		}
+	case 4: return TELEPORTER;
+	case 5: return MAGE_BLASTER;
+	case 6: return PRIEST_BLASTER;
+	case 7: return ALARM;
+	default: std::unreachable();
 	}
 }
 

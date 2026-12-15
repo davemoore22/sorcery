@@ -32,6 +32,8 @@
 #include <vector>						 // for vector
 
 namespace Sorcery { class Cheat; }
+namespace Sorcery { struct RewardResult; }
+namespace Sorcery { struct RewardAwardResult; }
 namespace Sorcery { class State; }
 namespace Sorcery { class SpellCasting; }
 namespace Sorcery {
@@ -103,6 +105,7 @@ class Game {
 		auto print() -> void;
 		auto party_has_item(const Enums::Items::TypeID item_type) const -> bool;
 		auto give_party_item(const Enums::Items::TypeID item_type, const bool known = true) -> bool;
+		[[nodiscard]] auto award_reward(const RewardResult &reward) -> RewardAwardResult;
 		auto remove_party_item(const Enums::Items::TypeID item_type) -> bool;
 		auto grant_party_members_gold(const int value) -> void;
 		auto grant_party_members_xp(const int adjustment) -> void;

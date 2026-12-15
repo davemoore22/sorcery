@@ -45,12 +45,14 @@
 #include "engine/victory.hpp"		   // for Victory
 #include "frontend/options.hpp"		   // for Options
 #include "game/game.hpp"			   // for Game
+#include "game/rewardgenerator.hpp"
 #include "game/spellcasting.hpp"
 #include "modules/tavern/inspect.hpp"	 // for Inspect
 #include "modules/tavern/reorder.hpp"	 // for Reorder
 #include "resources/imagestore.hpp"		 // for ImageStore
 #include "resources/itemstore.hpp"		 // for ItemStore
 #include "resources/levelstore.hpp"		 // for LevelStore
+#include "resources/rewardstore.hpp"
 #include "types/character/character.hpp" // for Character
 #include "types/character/inventory.hpp" // for Inventory
 #include "types/enum.hpp"				 // for TypeID, TypeID::BLUE_RIBBON
@@ -204,7 +206,7 @@ auto Sorcery::Engine::start(const int mode) -> int {
 
 				_ctx.controller->unset_flag("debug_start_chest");
 
-				if (_start_chest() == ABORT_GAME)
+				if (_start_chest(15) == ABORT_GAME)
 					return _abort();
 
 				fade_in(
@@ -290,25 +292,30 @@ auto Sorcery::Engine::start(const int mode) -> int {
 				if (_pending_seeded_room) {
 
 					const auto room_id{*_pending_seeded_room};
-					if (_pending_seeded_room && _check_for_wipe())
-						_pending_seeded_room.reset();
+					_pending_seeded_room.reset(); // Consume the event; don't reopen the chest.
 
-					DEBUG_LOGF("Starting encounter for room {}", room_id);
+					// Poison may have wiped the party during the movement step.
+					// If so, fall through to the graveyard check below.
+					if (!_check_for_wipe()) {
+						DEBUG_LOGF("Starting encounter for room {}", room_id);
 
-					// TEMPORARY: substitute a chest until combat is implemented.
-					if (_start_chest() == ABORT_GAME)
-						return _abort();
+						// TEMPORARY: use reward 15 until combat supplies the real monster reward.
+						if (_start_chest(15) == ABORT_GAME)
+							return _abort();
 
-					// Continue processing the destination tile.
-					(void)_process_current_tile();
+						// This is a temporary stand-in for winning the room encounter.
+						_ctx.game->state->clear_room_encounter(room_id);
 
-					fade_in(
-						[this] {
-							_ctx.ui->display_engine();
-						},
-						QUICK_FADE);
+						// Continue processing the destination tile only if the party survives.
+						if (!_check_for_wipe())
+							(void)_process_current_tile();
 
-					continue;
+						fade_in(
+							[this] {
+								_ctx.ui->display_engine();
+							},
+							QUICK_FADE);
+					}
 				}
 			}
 		}
@@ -1401,9 +1408,17 @@ auto Sorcery::Engine::_process_tile_entry(const Coordinate from, const Coordinat
 	return _process_current_tile();
 }
 
-auto Sorcery::Engine::_start_chest() -> int {
+auto Sorcery::Engine::_start_chest(const unsigned int reward_id, const unsigned int gold_multiplier) -> int {
 
-	const auto result{_chest->start()};
+	const auto &definition{_ctx.resources->rewards->get(reward_id)};
+	if (!definition.has_chest()) {
+		DEBUG_LOGF("Reward {} does not contain a chest", reward_id);
+		return 0;
+	}
+
+	// Create the reward exactly once for this chest session.
+	RewardGenerator generator{*_ctx.random, *_ctx.resources->rewards};
+	const auto result{_chest->start(generator.generate(reward_id, gold_multiplier), definition.get_trap_mask())};
 	_chest->stop();
 
 	if (result != Enums::Chests::Result::ABORT)
@@ -1411,8 +1426,32 @@ auto Sorcery::Engine::_start_chest() -> int {
 
 	switch (result) {
 
-	case Enums::Chests::Result::OPENED:
-		return 0; // later: continue reward handling
+	case Enums::Chests::Result::OPENED: {
+		const auto treasure{_chest->take_reward()};
+		if (!treasure || _check_for_wipe())
+			return 0;
+
+		const auto award{_ctx.game->award_reward(*treasure)};
+		DEBUG_LOGF("Reward {}: {} gold distributed, {} items obtained, {} lost",
+				   reward_id, award.gold_awarded, award.items_awarded.size(), award.items_lost.size());
+
+		// Present each reward in turn, using the ordinary single-line transient.
+		if (award.gold_recipients > 0)
+			_ctx.ui->queue_transient(
+				std::format("Each survivor gets {} g.p.", award.gold_per_character),
+				std::chrono::seconds{2}, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
+
+		for (const auto &[character_id, item_id] : award.items_awarded) {
+			const auto &character{_ctx.game->characters.at(character_id)};
+			const auto &item_type{_ctx.resources->items->get(item_id)};
+
+			_ctx.ui->queue_transient(
+				std::format("{} found a {}", character.get_name(), item_type.get_unknown_name()),
+				std::chrono::seconds{2}, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
+		}
+
+		return 0;
+	}
 
 	case Enums::Chests::Result::LEFT:
 		return 0;

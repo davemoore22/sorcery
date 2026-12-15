@@ -3057,8 +3057,27 @@ auto Sorcery::UI::_priest_spell_index(Enums::Magic::SpellID id) -> std::size_t {
 auto Sorcery::UI::show_transient(std::string text, const std::chrono::milliseconds duration, const TransientWidth width,
 								 const TransientMode mode) -> void {
 
+	// Ordinary messages retain the existing replace behaviour.
+	_transient_queue.clear();
 	_transient_message = TransientMessage{
 		.text = std::move(text), .expires = std::chrono::steady_clock::now() + duration, .width = width, .mode = mode};
+}
+
+// Add a message without replacing the one currently displayed.
+auto Sorcery::UI::queue_transient(std::string text, const std::chrono::milliseconds duration, const TransientWidth width,
+								  const TransientMode mode) -> void {
+
+	if (!_transient_message && _transient_queue.empty()) {
+		_transient_message = TransientMessage{
+			.text = std::move(text),
+			.expires = std::chrono::steady_clock::now() + duration,
+			.width = width,
+			.mode = mode};
+		return;
+	}
+
+	_transient_queue.push_back(QueuedTransient{
+		.text = std::move(text), .duration = duration, .width = width, .mode = mode});
 }
 
 auto Sorcery::UI::clear_transient_on_action() -> void {
@@ -3074,31 +3093,39 @@ auto Sorcery::UI::clear_transient_on_action() -> void {
 
 auto Sorcery::UI::clear_transient() -> void {
 
-	if (!_transient_message)
-		return;
-
 	_transient_message.reset();
+	_transient_queue.clear();
 }
 
 auto Sorcery::UI::transient_blocks_input() const -> bool {
 
-	return _transient_message && _transient_message->mode == TransientMode::UNTIL_EXPIRY;
+	if (_transient_message)
+		return _transient_message->mode == TransientMode::UNTIL_EXPIRY;
+
+	return !_transient_queue.empty() && _transient_queue.front().mode == TransientMode::UNTIL_EXPIRY;
 }
 
 auto Sorcery::UI::has_transient() const -> bool {
 
-	return _transient_message.has_value();
+	return _transient_message.has_value() || !_transient_queue.empty();
 }
 
 auto Sorcery::UI::draw_transient() -> void {
 
+	const auto now{std::chrono::steady_clock::now()};
+
+	if (_transient_message && now >= _transient_message->expires)
+		_transient_message.reset();
+
+	if (!_transient_message && !_transient_queue.empty()) {
+		auto next{std::move(_transient_queue.front())};
+		_transient_queue.pop_front();
+		_transient_message = TransientMessage{
+			.text = std::move(next.text), .expires = now + next.duration, .width = next.width, .mode = next.mode};
+	}
+
 	if (!_transient_message)
 		return;
-
-	if (std::chrono::steady_clock::now() >= _transient_message->expires) {
-		_transient_message.reset();
-		return;
-	}
 
 	const auto &message{*_transient_message};
 	const auto component{components->get("engine_base_ui:transient_message")};

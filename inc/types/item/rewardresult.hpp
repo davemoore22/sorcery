@@ -35,4 +35,19 @@ struct RewardResult {
     std::vector<Enums::Items::TypeID> items{};
 };
 
+// One item awarded to a particular party member.
+struct RewardAwardedItem {
+	unsigned int character_id{};
+	Enums::Items::TypeID item_id{};
+};
+
+// Report from awarding an already-generated reward to the party.
+struct RewardAwardResult {
+	std::uint64_t gold_per_character{};
+	std::uint64_t gold_awarded{};
+	unsigned int gold_recipients{};
+	std::vector<RewardAwardedItem> items_awarded{};
+	std::vector<Enums::Items::TypeID> items_lost{};
+};
+
 } // namespace Sorcery

@@ -15,6 +15,7 @@ target_include_directories(sorcery_game PUBLIC
 target_sources(sorcery_game PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/game.cpp
 	${CMAKE_CURRENT_LIST_DIR}/cheat.cpp
+	${CMAKE_CURRENT_LIST_DIR}/rewardaward.cpp
 	${CMAKE_CURRENT_LIST_DIR}/rewardgenerator.cpp
 	${CMAKE_CURRENT_LIST_DIR}/spellcasting.cpp
 )

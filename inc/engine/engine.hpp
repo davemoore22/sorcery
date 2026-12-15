@@ -110,7 +110,7 @@ class Engine final : public Module {
 		[[nodiscard]] auto _process_current_tile() -> bool;
 		auto _apply_tile_environment(const Tile &tile) -> void;
 
-		auto _start_chest() -> int;
+		auto _start_chest(unsigned int reward_id, unsigned int gold_multiplier = 1) -> int;
 		auto _show_elevator_modal(const Elevator &elevator) -> void;
 
 		auto _seed_room_encounters() -> void;

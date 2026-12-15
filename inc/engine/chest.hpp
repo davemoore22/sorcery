@@ -24,10 +24,12 @@
 
 #include "core/module.hpp" // for Module
 #include "engine/enum.hpp" // for State, Type, Result
-#include <array>		   // for array
-#include <optional>		   // for optional
-#include <string>		   // for string, basic_string
-#include <string_view>	   // for string_view
+#include "types/item/rewardresult.hpp"
+#include <array> // for array
+#include <cstdint>
+#include <optional>	   // for optional
+#include <string>	   // for string, basic_string
+#include <string_view> // for string_view
 
 namespace Sorcery { struct Context; }
 
@@ -59,7 +61,8 @@ class Chest final : public Module {
 		// Public Members
 
 		// Public Methods
-		auto start(void) -> Enums::Chests::Result;
+		auto start(RewardResult reward, std::uint8_t trap_mask) -> Enums::Chests::Result;
+		[[nodiscard]] auto take_reward() -> std::optional<RewardResult>;
 		auto stop(void) -> void;
 		//[[nodiscard]] auto has_inspected(int character_id) const -> bool;
 
@@ -77,10 +80,12 @@ class Chest final : public Module {
 		auto _process_trap_action() -> void;
 		auto _trap_name(const Enums::Traps::Type trap) const -> std::string;
 		[[nodiscard]] auto _random_trap() const -> Enums::Traps::Type;
+		[[nodiscard]] auto _select_trap(std::uint8_t trap_mask) const -> Enums::Traps::Type;
 		auto _show_trap_modal() -> void;
 
 		// Private Members
 		StateData _state;
+		std::optional<RewardResult> _reward{};
 };
 
 }
