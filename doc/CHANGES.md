@@ -1,3 +1,12 @@
+**Alpha #3 - xxth December 2026**
+
+- Encounter Table and Seeding implemented
+- Saved Game Version Checking
+- Proper Gamepad Support
+- Added Debug/Profile Console (~ to activate)
+- Added --help and --version cli shortcuts
+- [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (thank you to J Freeman).
+
 **Alpha #2 - 20th October 2026**
 
 - Reduced required Graphics Card Memory from 1 Gb to 400 Mb.
@@ -16,10 +25,10 @@
 - Buffbar now displays MILWA/LOMILWA, LATUMAPIC, and MAPORFIC status.
 - Darkness squares now correctly extinguish any current light spell.
 - Migrated DearImgui backend over from non-docking to docking version.
-- Enhanced Menu Navigation (via Greg Evans).
-- Additional Save/Restore State Bug Fixes (via Greg Evans).
-- Compliation Support for MacOS added (via Greg Evans).
-- cTest Support (via Greg Evans).
+- [PR #12](https://github.com/davemoore22/sorcery/pull/12): Enhanced Menu Control/Navigation (thank you to Greg Evans).
+- [PR #12](https://github.com/davemoore22/sorcery/pull/12): Additional Save/Restore State Bug Fixes (cf Greg).
+- [PR #9](https://github.com/davemoore22/sorcery/pull/9): Compliation Support for MacOS added (cf Greg).
+- [PR #9](https://github.com/davemoore22/sorcery/pull/9): cTest Support (cf Greg).
 
 **Alpha #1 - 19th September 2026**
 
