@@ -26,8 +26,9 @@
 #include "common/types.hpp" // for Coordinate
 #include "core/module.hpp"	// for Module
 #include <chrono>			// for steady_clock, time_point
-#include <memory>			// for unique_ptr
-#include <optional>			// for optional
+#include <cstddef>
+#include <memory>	// for unique_ptr
+#include <optional> // for optional
 
 namespace Sorcery { class Automap; }
 namespace Sorcery { class Chest; }
@@ -125,6 +126,7 @@ class Engine final : public Module {
 
 		std::optional<PendingElevator> _pending_elevator;
 		std::optional<PendingChute> _pending_chute;
+		std::optional<std::size_t> _pending_seeded_room{};
 };
 
 }

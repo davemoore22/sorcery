@@ -91,7 +91,7 @@ class Game {
 		auto has_party_in_maze() const -> bool;
 		auto get_party_alignment() const -> Enums::Character::Align;
 		auto get_characters_at_loc() const -> std::vector<unsigned int>;
-		auto pass_turn(unsigned int turns = 1) -> void;
+		auto pass_turn(unsigned int turns = 1, bool dungeon_step = false) -> void;
 		auto get_turns() const -> unsigned int;
 		auto divvy_party_gold() -> void;
 		auto move_party_to_tavern() -> void;

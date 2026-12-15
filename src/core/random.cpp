@@ -44,6 +44,7 @@ Sorcery::Random::Random() {
 	_range[D7] = std::make_tuple(1, 7);
 	_range[D8] = std::make_tuple(1, 8);
 	_range[D10] = std::make_tuple(1, 10);
+	_range[D12] = std::make_tuple(1, 12);
 	_range[D15] = std::make_tuple(1, 15);
 	_range[D16] = std::make_tuple(1, 16);
 	_range[D20] = std::make_tuple(1, 20);

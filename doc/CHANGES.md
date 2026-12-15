@@ -1,10 +1,12 @@
 **Alpha #3 - xxth December 2026**
 
-- Encounter Table and Seeding implemented
-- Saved Game Version Checking
-- Proper Gamepad Support
-- Added Debug/Profile Console (~ to activate)
-- Added --help and --version cli shortcuts
+- Encounter Table and Seeding implemented.
+- Saved Game Version Checking.
+- Proper Gamepad Support.
+- Added Debug/Profile Console (~).
+- Added --help and --version cli shortcuts.
+- Poison will now affect Party Characters properly.
+- Chest/Trap effects added.
 - [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (thank you to J Freeman).
 
 **Alpha #2 - 20th October 2026**

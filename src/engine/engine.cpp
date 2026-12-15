@@ -228,26 +228,32 @@ auto Sorcery::Engine::start(const int mode) -> int {
 			if (const auto movement{_ctx.controller->input->movement(event)}; movement != MOVE_NONE) {
 
 				_ctx.ui->clear_transient_on_action();
+				auto has_moved{false};
 
 				switch (movement) {
 
-				case MOVE_FORWARD:
+				case MOVE_FORWARD: {
 
-					_ctx.game->pass_turn();
+					has_moved = _move_forward();
 
-					if (const auto has_moved{_move_forward()}; has_moved) {
+					_ctx.game->pass_turn(1, has_moved);
+
+					if (has_moved) {
 
 						if (!_tile_explored(_ctx.game->state->get_player_pos()))
 							_set_tile_explored(_ctx.game->state->get_player_pos());
 					}
 
 					break;
+				}
 
 				case MOVE_BACKWARD:
 
-					_ctx.game->pass_turn();
+					has_moved = _move_backward();
 
-					if (const auto has_moved{_move_backward()}; has_moved) {
+					_ctx.game->pass_turn(1, has_moved);
+
+					if (has_moved) {
 
 						if (!_tile_explored(_ctx.game->state->get_player_pos()))
 							_set_tile_explored(_ctx.game->state->get_player_pos());
@@ -278,6 +284,31 @@ auto Sorcery::Engine::start(const int mode) -> int {
 
 				default:
 					break;
+				}
+
+				// Process a pending seeded-room encounter.
+				if (_pending_seeded_room) {
+
+					const auto room_id{*_pending_seeded_room};
+					if (_pending_seeded_room && _check_for_wipe())
+						_pending_seeded_room.reset();
+
+					DEBUG_LOGF("Starting encounter for room {}", room_id);
+
+					// TEMPORARY: substitute a chest until combat is implemented.
+					if (_start_chest() == ABORT_GAME)
+						return _abort();
+
+					// Continue processing the destination tile.
+					(void)_process_current_tile();
+
+					fade_in(
+						[this] {
+							_ctx.ui->display_engine();
+						},
+						QUICK_FADE);
+
+					continue;
 				}
 			}
 		}
@@ -518,6 +549,7 @@ auto Sorcery::Engine::_abort() -> int {
 
 	_pending_elevator.reset();
 	_pending_chute.reset();
+	_pending_seeded_room.reset();
 
 	// Do not carry a partially processed tile event into another expedition.
 	_ctx.controller->set_last_event(Enums::Map::Event::NO_EVENT);
@@ -558,6 +590,8 @@ auto Sorcery::Engine::_go_to_location(const int depth, const Coordinate loc, con
 }
 
 auto Sorcery::Engine::_start_expedition(const int mode) -> void {
+
+	_pending_seeded_room.reset();
 
 	_ctx.controller->set_last_dir(Enums::Map::Direction::NO_DIRECTION);
 	_ctx.controller->set_last_event(Enums::Map::Event::NO_EVENT);
@@ -614,7 +648,9 @@ auto Sorcery::Engine::_move_forward() -> bool {
 
 	_ctx.controller->set_last_dir(Enums::Map::Direction::NORTH);
 
-	return _process_tile_entry(from, to);
+	(void)_process_tile_entry(from, to);
+
+	return true;
 }
 
 auto Sorcery::Engine::_check_for_tile_message(const Tile &tile) -> bool {
@@ -662,6 +698,12 @@ auto Sorcery::Engine::_go_back_to_town() -> int {
 
 		// Grant Chevron Award
 		_ctx.game->set_party_members_wiz_1_award(true);
+	}
+
+	// Cure poison for every character returning to town
+	for (const auto character_id : _ctx.game->state->get_party_characters()) {
+		auto &character{_ctx.game->characters.at(character_id)};
+		character.set_poisoned_rate(0);
 	}
 
 	_ctx.controller->set_busy(true);
@@ -726,7 +768,9 @@ auto Sorcery::Engine::_move_backward() -> bool {
 
 	_ctx.controller->set_last_dir(Enums::Map::Direction::SOUTH);
 
-	return _process_tile_entry(from, to);
+	(void)_process_tile_entry(from, to);
+
+	return true;
 }
 
 auto Sorcery::Engine::_turn_left() -> void {
@@ -1341,15 +1385,16 @@ auto Sorcery::Engine::_process_tile_entry(const Coordinate from, const Coordinat
 		return true;
 	}
 
-	// Check whether we have entered a different room.
 	const auto from_room{state.level->room_at(from)};
 	const auto to_room{state.level->room_at(to)};
 
 	if (to_room && from_room != to_room && state.has_room_encounter(*to_room)) {
 
-		DEBUG_LOGF("Player entered seeded room {} on level {}", *to_room, depth);
+		DEBUG_LOGF("Player triggered seeded encounter in room {} on level {}", *to_room, depth);
 
-		// Eventually start the room encounter here.
+		_pending_seeded_room = *to_room;
+
+		return true;
 	}
 
 	// Continue processing ordinary tile events.
@@ -1361,6 +1406,9 @@ auto Sorcery::Engine::_start_chest() -> int {
 	const auto result{_chest->start()};
 	_chest->stop();
 
+	if (result != Enums::Chests::Result::ABORT)
+		_ctx.controller->go_to(Enums::Screen::ENGINE);
+
 	switch (result) {
 
 	case Enums::Chests::Result::OPENED:
@@ -1371,7 +1419,47 @@ auto Sorcery::Engine::_start_chest() -> int {
 
 	case Enums::Chests::Result::ABORT:
 		return _abort();
-		;
+
+	case Enums::Chests::Result::TELEPORTED: {
+
+		auto &state{*_ctx.game->state};
+		const auto first{state.level->wrap_bottom_left()};
+		const auto size{state.level->wrap_size()};
+
+		// Find a valid destination on the current floor.
+		for (auto attempt{0}; attempt < 400; ++attempt) {
+
+			const Coordinate destination{
+				first.x + static_cast<int>(_ctx.random->get(0u, static_cast<unsigned int>(size.w - 1))),
+				first.y + static_cast<int>(_ctx.random->get(0u, static_cast<unsigned int>(size.h - 1)))};
+
+			if (state.level->at(destination).is(Enums::Tile::Properties::ROCK))
+				continue;
+
+			state.set_player_pos(destination);
+
+			state.set_player_facing(
+				static_cast<Enums::Map::Direction>(_ctx.get_random(Enums::System::Random::ZERO_TO_3)));
+
+			_ctx.controller->set_can_undo(false);
+			_set_tile_explored(destination);
+
+			DEBUG_LOGF("Chest teleporter: party moved to {}, {} on level {}", destination.x, destination.y,
+					   state.get_depth());
+
+			return 0;
+		}
+
+		DEBUG_LOG("Chest teleporter: no valid destination found");
+		return 0;
+	}
+
+	case Enums::Chests::Result::ALARMED:
+
+		DEBUG_LOG("Chest alarm triggered: additional combat required");
+
+		// Hook into the combat system when that is implemented.
+		return 0;
 
 	default:
 		return 0;

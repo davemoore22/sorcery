@@ -93,10 +93,9 @@ auto Sorcery::ControllerMenuHandler::handle_standard(std::string_view component,
 
 	} else if (component == "chest_menu") {
 
-		if (selection == static_cast<int>(items.size()) - 1) {
-			_host.clear_character(Enums::CharacterSlot::TRAP);
-			_host.set_flag("chest_character_cancelled");
-		} else
+		if (selection == static_cast<int>(items.size()) - 1)
+			_host.go_to(Enums::Screen::ENGINE);
+		else
 			_host.set_selected("chest_menu_action", selection);
 
 	} else if (component == "inn_menu") {

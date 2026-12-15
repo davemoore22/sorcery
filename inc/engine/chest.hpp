@@ -38,9 +38,9 @@ class Chest final : public Module {
 		struct StateData {
 				Enums::Chests::State state{Enums::Chests::State::MENU};
 				Enums::Chests::State after_result{Enums::Chests::State::MENU};
+				Enums::Chests::Result completion{Enums::Chests::Result::OPENED};
 
-				Enums::Traps::Type actual_trap{
-					Enums::Traps::Type::POISON_NEEDLE};
+				Enums::Traps::Type actual_trap{Enums::Traps::Type::POISON_NEEDLE};
 				std::optional<Enums::Traps::Type> selected_trap;
 				std::optional<int> actor;
 
@@ -71,8 +71,7 @@ class Chest final : public Module {
 		auto _cast_calfo(int character_id) -> void;
 		auto _disarm(int character_id, Enums::Traps::Type trap) -> void;
 		auto _trigger_trap(int character_id) -> void;
-		auto _show_character_modal(const std::string_view menu_name,
-								   const std::string_view title_key) -> void;
+		auto _show_character_modal(const std::string_view menu_name, const std::string_view title_key) -> void;
 		auto _process_menu_action() -> void;
 		auto _process_character_action() -> void;
 		auto _process_trap_action() -> void;

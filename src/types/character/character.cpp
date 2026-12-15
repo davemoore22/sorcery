@@ -140,7 +140,7 @@ auto Sorcery::Character::get_name_and_loc() const -> std::string {
 auto Sorcery::Character::get_name_status_and_loc() const -> std::string {
 
 	const auto out{_location == Enums::Character::Location::MAZE ? "(OUT)" : ""};
-	const auto status{_status != Enums::Character::Status::OK ? get_status_string() : ""};
+	const auto status{(_status != Enums::Character::Status::OK || is_poisoned()) ? get_status_string() : ""};
 	const auto desc{full_desc_text()};
 
 	return std::format("{:<24} {:<9} {:^5}", desc, status, out);
@@ -149,7 +149,7 @@ auto Sorcery::Character::get_name_status_and_loc() const -> std::string {
 auto Sorcery::Character::get_name_status_and_loc_in_maze() const -> std::string {
 
 	const auto name{_name};
-	const auto status{_status != Enums::Character::Status::OK ? get_status_string() : ""};
+	const auto status{(_status != Enums::Character::Status::OK || is_poisoned()) ? get_status_string() : ""};
 	const auto loc{
 		std::format("B{}F {:>2}N/{:>2}E", std::abs(depth.value()), coordinate.value().y, coordinate.value().x)};
 
@@ -335,12 +335,11 @@ auto Sorcery::Character::get_condition() const -> std::string {
 
 auto Sorcery::Character::get_short_cond() const -> std::string {
 
-	if (_status != Enums::Character::Status::OK)
+	if (_status != Enums::Character::Status::OK || is_poisoned())
 		return std::format("{:>6}", _get_condition());
-	else
-		return std::format("{:>4}", _abilities.at(Enums::Character::Ability::MAX_HP));
-}
 
+	return std::format("{:>4}", get_max_hp());
+}
 auto Sorcery::Character::_get_condition() const -> std::string {
 
 	using enum Enums::Character::Status;
@@ -409,18 +408,19 @@ auto Sorcery::Character::get_loc_str() const -> std::string {
 
 auto Sorcery::Character::apply_regeneration_and_poison() -> bool {
 
-	using enum Enums::Character::Ability;
+	if (_status >= Enums::Character::Status::DEAD)
+		return false;
 
-	const auto regeneration{inventory.get_regeneration()};
-	const auto poison{abilities().at(POISON_STRENGTH)};
-	const auto adjustment{regeneration - poison};
+	const auto adjustment{get_hp_adjustment()};
 
 	if (adjustment == 0)
 		return false;
 
-	set_current_hp(std::clamp(get_current_hp() + adjustment, 0, get_max_hp()));
+	const auto hp{std::clamp(get_current_hp() + adjustment, 0, get_max_hp())};
 
-	if (get_current_hp() == 0) {
+	set_current_hp(hp);
+
+	if (hp == 0) {
 		set_status(Enums::Character::Status::DEAD);
 		set_poisoned_rate(0);
 	}
@@ -471,18 +471,22 @@ auto Sorcery::Character::get_poisoned_rate() const -> int {
 auto Sorcery::Character::get_hp_adjustment() const -> int {
 
 	using enum Enums::Character::Ability;
-	return _abilities.at(HP_GAIN_PER_TURN) - _abilities.at(HP_LOSS_PER_TURN) - _abilities.at(POISON_STRENGTH);
+
+	return inventory.get_regeneration() + _abilities.at(HP_GAIN_PER_TURN) - _abilities.at(HP_LOSS_PER_TURN) -
+		   _abilities.at(POISON_STRENGTH);
 }
 
 auto Sorcery::Character::get_hp_adjustment_symbol() const -> char {
 
-	const auto rate = inventory.get_regeneration();
-	if (rate < 0)
+	const auto adjustment{get_hp_adjustment()};
+
+	if (adjustment < 0)
 		return '-';
-	else if (rate > 0)
+
+	if (adjustment > 0)
 		return '+';
-	else
-		return ' ';
+
+	return ' ';
 }
 
 auto Sorcery::Character::set_hp_gain_per_turn(const int adjustment) -> void {
@@ -683,7 +687,7 @@ auto Sorcery::Character::_damage(const unsigned int adjustment) -> bool {
 
 	using enum Enums::Character::Ability;
 	_abilities[CURRENT_HP] = _abilities[CURRENT_HP] - adjustment;
-	if (_abilities[CURRENT_HP] < 0) {
+	if (_abilities[CURRENT_HP] <= 0) {
 		_abilities[CURRENT_HP] = 0;
 		_status = Enums::Character::Status::DEAD;
 		return false;

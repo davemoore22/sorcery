@@ -2461,6 +2461,9 @@ auto Sorcery::UI::draw_party_panel() -> void {
 
 auto Sorcery::UI::_get_status_color(Character *character) const -> ImVec4 {
 
+	if (character->get_current_hp() <= 0)
+		return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+
 	switch (character->get_status()) {
 		using enum Enums::Character::Status;
 	case OK:

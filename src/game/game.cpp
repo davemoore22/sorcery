@@ -26,9 +26,10 @@
 #include "common/macro.hpp"		   // for GUID
 #include "core/context.hpp"		   // for Context
 #include "core/debug.hpp"		   // for DEBUG_LOG
-#include "core/resources.hpp"	   // for Resources
-#include "game/cheat.hpp"		   // for Cheat
-#include "game/spellcasting.hpp"   // for SpellCasting
+#include "core/random.hpp"
+#include "core/resources.hpp"	 // for Resources
+#include "game/cheat.hpp"		 // for Cheat
+#include "game/spellcasting.hpp" // for SpellCasting
 #include "magic/castcontext.hpp"
 #include "resources/itemstore.hpp"		 // for ItemStore
 #include "resources/levelstore.hpp"		 // for LevelStore
@@ -325,9 +326,39 @@ auto Sorcery::Game::_load_game() -> void {
 	_load_characters();
 }
 
-auto Sorcery::Game::pass_turn(unsigned int turns) -> void {
+auto Sorcery::Game::pass_turn(const unsigned int turns, const bool dungeon_step) -> void {
 
 	state->pass_turn(turns);
+
+	if (!dungeon_step)
+		return;
+
+	using enum Enums::Character::Status;
+
+	for (auto turn{0u}; turn < turns; ++turn) {
+
+		// Shoecraft: one 25% roll for the entire party
+		if (_ctx.random->get(0u, 3u) != 2u)
+			continue;
+
+		for (const auto id : state->get_party_characters()) {
+
+			auto &character{characters.at(id)};
+
+			// Shoecraft only processes characters in OK status
+			if (character.get_status() != OK)
+				continue;
+
+			const auto old_hp{character.get_current_hp()};
+			const auto poison{character.get_poisoned_rate()};
+			(void)character.apply_regeneration_and_poison();
+
+			if (old_hp > 0 && character.get_status() == DEAD) {
+
+				DEBUG_LOGF("{} died from ongoing HP loss (poison strength {})", character.get_name(), poison);
+			}
+		}
+	}
 }
 
 auto Sorcery::Game::get_turns() const -> unsigned int {

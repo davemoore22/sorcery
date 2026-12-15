@@ -63,7 +63,9 @@ namespace Enums {
 			ABORT,
 			OPENED,
 			LEFT,
-			PARTY_WIPE
+			PARTY_WIPE,
+			TELEPORTED,
+			ALARMED
 		};
 	}
 

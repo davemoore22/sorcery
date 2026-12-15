@@ -26,25 +26,27 @@
 #include "core/context.hpp"					// for Context
 #include "core/controller/controller.hpp"	// for Controller
 #include "core/controller/inputhandler.hpp" // for ControllerInputHandler
-#include "core/enum.hpp"					// for CharacterSlot, Screen
-#include "display/ui/popupmanager.hpp"		// for PopupManager
-#include "display/ui/ui.hpp"				// for UI, TransientMode, Trans...
-#include "game/game.hpp"					// for Game
-#include "types/character/character.hpp"	// for Character
-#include "types/character/magic.hpp"		// for ConstCharacterMagic
-#include "types/state.hpp"					// for State
-#include <SDL_events.h>						// for SDL_PollEvent
-#include <algorithm>						// for find
-#include <any>								// for any
-#include <chrono>							// for chrono_literals
-#include <cstdlib>							// for abs, size_t
-#include <format>							// for format
-#include <iterator>							// for distance
-#include <map>								// for map
-#include <memory>							// for unique_ptr
-#include <ranges>							// for __find_fn
-#include <utility>							// for to_underlying, unreachable
-#include <vector>							// for vector
+#include "core/debug.hpp"
+#include "core/enum.hpp" // for CharacterSlot, Screen
+#include "core/random.hpp"
+#include "display/ui/popupmanager.hpp"	 // for PopupManager
+#include "display/ui/ui.hpp"			 // for UI, TransientMode, Trans...
+#include "game/game.hpp"				 // for Game
+#include "types/character/character.hpp" // for Character
+#include "types/character/magic.hpp"	 // for ConstCharacterMagic
+#include "types/state.hpp"				 // for State
+#include <SDL_events.h>					 // for SDL_PollEvent
+#include <algorithm>					 // for find
+#include <any>							 // for any
+#include <chrono>						 // for chrono_literals
+#include <cstdlib>						 // for abs, size_t
+#include <format>						 // for format
+#include <iterator>						 // for distance
+#include <map>							 // for map
+#include <memory>						 // for unique_ptr
+#include <ranges>						 // for __find_fn
+#include <utility>						 // for to_underlying, unreachable
+#include <vector>						 // for vector
 
 Sorcery::Chest::Chest(Context &ctx)
 	: Module{ctx} {
@@ -56,7 +58,10 @@ Sorcery::Chest::~Chest() {}
 
 auto Sorcery::Chest::_initialise() -> bool {
 
+	//_state.actual_trap = _random_trap();
+	_state.actual_trap = Enums::Traps::Type::ALARM;
 	_state.state = Enums::Chests::State::MENU;
+	_state.completion = Enums::Chests::Result::OPENED;
 	_state.actor.reset();
 	_state.inspected.fill(false);
 
@@ -138,7 +143,7 @@ auto Sorcery::Chest::start(void) -> Enums::Chests::Result {
 		if (_state.state == Enums::Chests::State::DONE && !_ctx.ui->has_transient()) {
 
 			// TODO: add chest effects
-			return Enums::Chests::Result::OPENED;
+			return _state.completion;
 		}
 
 		if (!_ctx.controller->wants(Enums::Screen::CHEST))
@@ -321,14 +326,51 @@ auto Sorcery::Chest::_disarm(const int character_id, const Enums::Traps::Type tr
 	_trigger_trap(character_id);
 	_state.state = Enums::Chests::State::DONE;
 }
-
 auto Sorcery::Chest::_trigger_trap(const int character_id) -> void {
 
 	using namespace std::chrono_literals;
 	using enum Enums::Traps::Type;
 
-	_ctx.ui->show_transient(std::format("{}{}", _ctx.get_string("CHEST_OOPS"), _trap_name(_state.actual_trap)), 1s,
-							TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
+	using Class = Enums::Character::Class;
+	using Status = Enums::Character::Status;
+	using Ability = Enums::Character::Ability;
+	using Random = Enums::System::Random;
+
+	auto &characters{_ctx.game->characters};
+	auto &opener{characters.at(character_id)};
+
+	const auto party{_ctx.game->state->get_party_characters()};
+	const auto depth{std::max(1, std::abs(_ctx.game->state->get_depth()))};
+
+	const auto alive = [](const Character &character) -> bool {
+		return character.get_status() < Status::DEAD;
+	};
+
+	// Resistance values are on a d20 scale, with a 95% cap.
+	const auto resists = [this](const Character &character, const Ability ability) -> bool {
+		const auto resistance{std::clamp(character.abilities().at(ability), 0, 19)};
+
+		return _ctx.get_random(Random::D20) <= static_cast<unsigned int>(resistance);
+	};
+
+	// Roll (maze depth)dN.
+	const auto roll_damage = [this, depth](const unsigned int sides) -> unsigned int {
+		auto damage{0u};
+
+		for (auto i{0}; i < depth; ++i)
+			damage += _ctx.random->get(1u, sides);
+
+		return damage;
+	};
+
+	const auto damage_character = [&](Character &character, const unsigned int sides) -> void {
+		const auto damage{roll_damage(sides)};
+
+		(void)character.damage(damage);
+
+		DEBUG_LOGF("Chest trap: {} takes {} damage ({} HP remaining)", character.get_name(), damage,
+				   character.get_current_hp());
+	};
 
 	switch (_state.actual_trap) {
 
@@ -336,49 +378,145 @@ auto Sorcery::Chest::_trigger_trap(const int character_id) -> void {
 		break;
 
 	case POISON_NEEDLE:
-		// TODO
+
+		if (alive(opener)) {
+			// Poison needles can increase existing poison strength.
+			opener.set_poisoned_rate(opener.get_poisoned_rate() + 1);
+
+			DEBUG_LOGF("Chest trap: {} poisoned (strength {})", opener.get_name(), opener.get_poisoned_rate());
+		}
+
 		break;
 
 	case GAS_BOMB:
-		// TODO
+
+		for (const auto id : party) {
+
+			auto &character{characters.at(id)};
+
+			if (!alive(character))
+				continue;
+
+			if (resists(character, Ability::RESISTANCE_VS_POISON_GAS_TRAP))
+				continue;
+
+			character.set_poisoned_rate(1);
+
+			DEBUG_LOGF("Chest trap: {} poisoned by gas", character.get_name());
+		}
+
 		break;
 
 	case CROSSBOW_BOLT:
-		// TODO
+
+		if (alive(opener))
+			damage_character(opener, 8);
+
 		break;
 
 	case EXPLODING_BOX:
-		// TODO
+
+		for (const auto id : party) {
+
+			auto &character{characters.at(id)};
+
+			if (alive(character) && _ctx.random->get(0u, 99u) < 50u)
+				damage_character(character, 8);
+		}
+
 		break;
 
 	case SPLINTERS:
-		// TODO
+
+		for (const auto id : party) {
+
+			auto &character{characters.at(id)};
+
+			if (alive(character) && _ctx.random->get(0u, 99u) < 70u)
+				damage_character(character, 6);
+		}
+
 		break;
 
 	case BLADES:
-		// TODO
+
+		for (const auto id : party) {
+
+			auto &character{characters.at(id)};
+
+			if (alive(character) && _ctx.random->get(0u, 99u) < 30u)
+				damage_character(character, 12);
+		}
+
 		break;
 
 	case STUNNER:
-		// TODO
-		break;
 
-	case TELEPORTER:
-		// TODO
+		if (alive(opener)) {
+
+			opener.set_status(Status::HELD);
+
+			DEBUG_LOGF("Chest trap: {} paralysed", opener.get_name());
+		}
+
 		break;
 
 	case MAGE_BLASTER:
-		// TODO
-		break;
+	case PRIEST_BLASTER: {
 
-	case PRIEST_BLASTER:
-		// TODO
+		const auto mage_trap{_state.actual_trap == MAGE_BLASTER};
+
+		const auto primary_class{mage_trap ? Class::MAGE : Class::PRIEST};
+
+		const auto secondary_class{mage_trap ? Class::SAMURAI : Class::BISHOP};
+
+		for (const auto id : party) {
+
+			auto &character{characters.at(id)};
+
+			if (!alive(character))
+				continue;
+
+			const auto character_class{character.get_class()};
+
+			if (character_class != primary_class && character_class != secondary_class)
+				continue;
+
+			if (resists(character, Ability::RESISTANCE_VS_MAGE_PRIEST_TRAP))
+				continue;
+
+			// Primary class: repeated paralysis can become stone.
+			// Secondary class: paralysis only.
+			if (character_class == primary_class && character.get_status() == Status::HELD) {
+
+				character.set_status(Status::STONED);
+
+			} else {
+
+				character.set_status(Status::HELD);
+			}
+
+			DEBUG_LOGF("Chest trap: {} now has status {}", character.get_name(), character.get_status_string());
+		}
+
+		break;
+	}
+
+	case TELEPORTER:
+
+		// The engine must handle changes to dungeon location.
+		_state.completion = Enums::Chests::Result::TELEPORTED;
 		break;
 
 	case ALARM:
-		// TODO
+
+		// The engine must start the additional encounter.
+		_state.completion = Enums::Chests::Result::ALARMED;
 		break;
 	}
+
+	_ctx.ui->show_transient(std::format("{}{}", _ctx.get_string("CHEST_OOPS"), _trap_name(_state.actual_trap)), 1s,
+							TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
 }
 
 auto Sorcery::Chest::_process_menu_action() -> void {

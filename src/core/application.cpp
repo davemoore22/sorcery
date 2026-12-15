@@ -665,7 +665,7 @@ auto Sorcery::Application::_start_new_game(const bool quickstart) -> void {
 /// @return
 auto Sorcery::Application::_add_quickstart_party() -> void {
 
-	constexpr auto LEVEL_BOOST{20};
+	constexpr auto LEVEL_BOOST{1};
 
 	ctx.game->state->clear_party();
 
