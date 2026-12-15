@@ -22,11 +22,13 @@
 
 #include "core/resources.hpp"
 #include "core/context.hpp"				// for Context
+#include "core/debug.hpp"				// for DEBUG_LOGF
 #include "resources/define.hpp"			// for ITEMS_FILE, MAPS_FILE, MONSTER...
 #include "resources/encounterstore.hpp" // for EncounterStore
 #include "resources/itemstore.hpp"		// for ItemStore
 #include "resources/levelstore.hpp"		// for LevelStore
 #include "resources/monsterstore.hpp"	// for MonsterStore
+#include "resources/rewardstore.hpp"	// for RewardStore
 #include "resources/savestore.hpp"		// for SaveStore
 #include "resources/spellstore.hpp"		// for SpellStore
 
@@ -39,8 +41,20 @@ Sorcery::Resources::Resources(Context &ctx)
 	encounters = std::make_unique<EncounterStore>(_ctx.get_file(ENCOUNTERS_FILE));
 	items = std::make_unique<ItemStore>(_ctx, _ctx.get_file(ITEMS_FILE));
 	levels = std::make_unique<LevelStore>(_ctx.get_file(MAPS_FILE));
+	rewards = std::make_unique<RewardStore>(_ctx.get_file(REWARDS_FILE));
 	spells = std::make_unique<SpellStore>(_ctx);
 	saves = std::make_unique<SaveStore>(_ctx.get_file(SAVE_GAME_FILE), _ctx.get_directory(SAVE_CHARACTERS_DIR));
+
+	// Validate references across the monster and reward definition tables.
+	for (const auto &monster : monsters->get_all_types()) {
+
+		const auto [ordinary, guarded]{monster.get_rewards()};
+		if (!rewards->contains(ordinary) || !rewards->contains(guarded))
+			throw std::runtime_error{std::format("Monster {} refers to missing reward {} or {}",
+												 std::to_underlying(monster.get_type_id()), ordinary, guarded)};
+	}
+
+	DEBUG_LOGF("Loaded {} reward definitions", rewards->size());
 }
 
 /// @brief

@@ -50,6 +50,7 @@ inline constexpr auto LAYOUT_FILE{"layout.json"sv};
 inline constexpr auto LICENSE_FILE{"LICENSE.md"sv};
 inline constexpr auto MAPS_FILE{"maps.json"sv};
 inline constexpr auto MONSTERS_FILE{"monsters.json"sv};
+inline constexpr auto REWARDS_FILE{"rewards.json"sv};
 inline constexpr auto STRINGS_FILE{"strings.json"sv};
 inline constexpr auto ENCOUNTERS_FILE{"encounters.json"sv};
 

@@ -22,6 +22,7 @@ target_sources(sorcery_types PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/error.cpp
 	${CMAKE_CURRENT_LIST_DIR}/item/item.cpp
 	${CMAKE_CURRENT_LIST_DIR}/item/itemtype.cpp
+	${CMAKE_CURRENT_LIST_DIR}/item/reward.cpp
 	${CMAKE_CURRENT_LIST_DIR}/meta.cpp
 	${CMAKE_CURRENT_LIST_DIR}/monster/encounter.cpp
 	${CMAKE_CURRENT_LIST_DIR}/monster/encountergenerator.cpp

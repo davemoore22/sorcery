@@ -27,6 +27,7 @@
 namespace Sorcery { class ItemStore; }
 namespace Sorcery { class LevelStore; }
 namespace Sorcery { class MonsterStore; }
+namespace Sorcery { class RewardStore; }
 namespace Sorcery { class SaveStore; }
 namespace Sorcery { class SpellStore; }
 namespace Sorcery { class EncounterStore; }
@@ -43,6 +44,7 @@ class Resources {
 		std::unique_ptr<ItemStore> items;
 		std::unique_ptr<LevelStore> levels;
 		std::unique_ptr<MonsterStore> monsters;
+		std::unique_ptr<RewardStore> rewards;
 		std::unique_ptr<SpellStore> spells;
 		std::unique_ptr<SaveStore> saves;
 		std::unique_ptr<EncounterStore> encounters;

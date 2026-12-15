@@ -79,6 +79,7 @@ Sorcery::FileStore::FileStore() {
 	_add_path(DATA_DIR, LAYOUT_FILE);
 	_add_path(DATA_DIR, MAPS_FILE);
 	_add_path(DATA_DIR, MONSTERS_FILE);
+	_add_path(DATA_DIR, REWARDS_FILE);
 	_add_path(DATA_DIR, STRINGS_FILE);
 
 	// Fonts (required)

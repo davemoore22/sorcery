@@ -1,0 +1,395 @@
+{
+  "reward": [
+    {
+      "id": 0,
+      "chest": false,
+      "trap mask": 0,
+      "gold": {
+        "dice": "2d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 1,
+      "chest": false,
+      "trap mask": 0,
+      "gold": {
+        "dice": "4d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 2,
+      "chest": false,
+      "trap mask": 0,
+      "gold": {
+        "dice": "6d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 3,
+      "chest": false,
+      "trap mask": 25,
+      "gold": {
+        "dice": "8d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 4,
+      "chest": false,
+      "trap mask": 27,
+      "gold": {
+        "dice": "10d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 5,
+      "chest": false,
+      "trap mask": 155,
+      "gold": {
+        "dice": "12d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 6,
+      "chest": false,
+      "trap mask": 0,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 7,
+      "chest": false,
+      "trap mask": 0,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 2,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 8,
+      "chest": false,
+      "trap mask": 0,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 4,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 9,
+      "chest": false,
+      "trap mask": 239,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 8,
+        "factor": 10
+      },
+      "items": []
+    },
+    {
+      "id": 10,
+      "chest": true,
+      "trap mask": 11,
+      "gold": {
+        "dice": "2d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 10,
+          "min": 1,
+          "max": 16
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "chest": true,
+      "trap mask": 15,
+      "gold": {
+        "dice": "4d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 20,
+          "min": 1,
+          "max": 16
+        },
+        {
+          "chance": 10,
+          "min": 17,
+          "max": 32
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "chest": true,
+      "trap mask": 27,
+      "gold": {
+        "dice": "6d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 30,
+          "min": 1,
+          "max": 16
+        },
+        {
+          "chance": 15,
+          "min": 17,
+          "max": 32
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "chest": true,
+      "trap mask": 31,
+      "gold": {
+        "dice": "8d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 40,
+          "min": 1,
+          "max": 16
+        },
+        {
+          "chance": 20,
+          "min": 17,
+          "max": 32
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "chest": true,
+      "trap mask": 47,
+      "gold": {
+        "dice": "10d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 50,
+          "min": 1,
+          "max": 16
+        },
+        {
+          "chance": 30,
+          "min": 17,
+          "max": 32
+        },
+        {
+          "chance": 10,
+          "min": 33,
+          "max": 51
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "chest": true,
+      "trap mask": 143,
+      "gold": {
+        "dice": "12d5",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 100,
+          "min": 1,
+          "max": 16
+        },
+        {
+          "chance": 50,
+          "min": 17,
+          "max": 32
+        },
+        {
+          "chance": 20,
+          "min": 33,
+          "max": 51
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "chest": true,
+      "trap mask": 121,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 1,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 75,
+          "min": 17,
+          "max": 32
+        },
+        {
+          "chance": 25,
+          "min": 33,
+          "max": 51
+        },
+        {
+          "chance": 10,
+          "min": 52,
+          "max": 79
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "chest": true,
+      "trap mask": 151,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 2,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 100,
+          "min": 17,
+          "max": 32
+        },
+        {
+          "chance": 50,
+          "min": 33,
+          "max": 51
+        },
+        {
+          "chance": 15,
+          "min": 52,
+          "max": 79
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "chest": true,
+      "trap mask": 102,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 4,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 70,
+          "min": 33,
+          "max": 51
+        },
+        {
+          "chance": 25,
+          "min": 52,
+          "max": 79
+        },
+        {
+          "chance": 5,
+          "min": 80,
+          "max": 92
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "chest": true,
+      "trap mask": 255,
+      "gold": {
+        "dice": "10d10",
+        "multiplier": 8,
+        "factor": 10
+      },
+      "items": [
+        {
+          "chance": 100,
+          "min": 33,
+          "max": 51
+        },
+        {
+          "chance": 50,
+          "min": 52,
+          "max": 79
+        },
+        {
+          "chance": 10,
+          "min": 80,
+          "max": 92
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "chest": false,
+      "trap mask": 0,
+      "special": true,
+      "items": [
+        {
+          "chance": 100,
+          "min": 94,
+          "max": 94
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "chest": true,
+      "trap mask": 158,
+      "special": true,
+      "items": [
+        {
+          "chance": 100,
+          "min": 16,
+          "max": 16
+        },
+        {
+          "chance": 100,
+          "min": 93,
+          "max": 93
+        },
+        {
+          "chance": 100,
+          "min": 61,
+          "max": 61
+        }
+      ]
+    }
+  ]
+}
