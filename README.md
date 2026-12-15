@@ -1,12 +1,12 @@
 # Sorcery
 
-Sorcery is an open-source remake/remaster of the classic CRPG **Wizardry: Proving Grounds of the Mad Overlord** by Dave Moore.
+Sorcery is an open-source remake/remaster of the classic CRPG **Wizardry: Proving Grounds of the Mad Overlord** by Dave Moore. Sorcery source code is released under the [`GNU GPLv2`](doc/LICENSE.md).
 
-The project is under active development and is built using **C++26, Dear ImGui, SDL2 and OpenGL**. Sorcery is mainly available on **Debian/Ubuntu Linux** and **64-bit Windows**; it also has experimental **MacOS** support.
+The project is under active development and is built using **C++26, Dear ImGui, SDL2 and OpenGL**. Sorcery is or will be available on **Debian/Ubuntu Linux** and **64-bit Windows**; it also has experimental **MacOS** support.
 
-**Alpha #2 is available now from the Releases section. Alpha #3 is coming soon.**
+**Alpha #2 is available now from the Releases section for Win64. Alpha #3, for Win64, Debian/Ubuntu Linux, and hopefully MacOS is coming soon.**
 
-Please note that all artwork/music has been created by humans, and no part of this project is vibe-coded (this project has been on-going since early 2023).
+Please note that all graphics/artwork/music has been created by humans (and credited appropriately), and no part of this project is [`vibe-coded`](doc/AI.md) (this project has been on-going since early 2023!).
 
 ## Screenshots
 
@@ -17,6 +17,13 @@ Please note that all artwork/music has been created by humans, and no part of th
     <td><img src="promo/screen3.png" width="150"></td>
     <td><img src="promo/screen4.png" width="150"></td>
     <td><img src="promo/screen5.png" width="150"></td>
+  </tr>
+    <tr>
+    <td><img src="promo/screen26.png" width="150"></td>
+    <td><img src="promo/screen27.png" width="150"></td>
+    <td><img src="promo/screen28.png" width="150"></td>
+    <td><img src="promo/screen29.png" width="150"></td>
+    <td><img src="promo/screen30.png" width="150"></td>
   </tr>
   <tr>
     <td><img src="promo/screen6.png" width="150"></td>
@@ -47,27 +54,31 @@ Please note that all artwork/music has been created by humans, and no part of th
     <td><img src="promo/screen25.png" width="150"></td>
   </tr>
   <tr>
-    <td><img src="promo/screen26.png" width="150"></td>
-    <td><img src="promo/screen27.png" width="150"></td>
-    <td><img src="promo/screen28.png" width="150"></td>
+    <td><img src="promo/screen31.png" width="150"></td>
+    <td><img src="promo/screen32.png" width="150"></td>
+    <td></td>
     <td></td>
     <td></td>
   </tr>
 </table>
 
-Brief gameplay videos are also available on [YouTube](https://www.youtube.com/channel/UCEkmGGFyxu5vH6xAHej3Dag).
+Brief gameplay videos (from an older version) are also available on [YouTube](https://www.youtube.com/channel/UCEkmGGFyxu5vH6xAHej3Dag).
 
 ## Current Status
 
-### Alpha #3 — Released xxxx xxxxxxx xxxx
+### Alpha #3 — Released xxxx December 2026 (SOON!)
 
-Alpha #3 changes include:
+Alpha #3 changes will include:
 
 - Chests/Traps and Treasure Distribution
 - Saved Game Version Checking
 - Proper Gamepad Support
 - Added Debug/Profile Console
+- Console Profile/Debug Window
 - Added --help and --version cli shortcuts
+- Improved Town Navigation
+
+Check the full changelog in [`doc/CHANGES.md`](doc/CHANGES.md)
 
 ### Alpha #2 — Released 20th October 2026
 
@@ -136,9 +147,9 @@ Implemented functionality includes:
 
 The broader development cycle is focused on implementing **Magic and Combat**, together with **Creatures, Combat and NPCs**. I will release this functionality as soon as feasible. Content for future Alphas include:
 
-- Encounter tables
+- Encounter tables (included in Alpha 3)
 - Fixed combats
-- Treasure tables
+- Treasure tables (included in Alpha 3)
 - Sound effects
 - Strict (Legacy) Mode
 
@@ -151,6 +162,7 @@ With most of the original Wizardry I game framework now implemented, the main re
 Longer-term ideas include:
 
 - Achievements and quests
+- Optimisation of Graphics Memory Requirements to sub 256 Mb memory
 - Radial-menu control mode
 - Additional quality-of-life features
 - Content from later Wizardry games — II, III, V, and possibly IV
@@ -200,7 +212,10 @@ You can usually find me as **Typhon** on the **C++ Help** and **DungeonCrawlers.
 
 ### Programming Thanks
 
-Thanks to Greg Evans for code-tidy-up PRs and macOS support!
+Thanks to:
+
+- Greg Evans for code-tidy-up PRs and macOS support!
+- J Freeman for the control flow PRs!
 
 ### Graphics Thanks
 
