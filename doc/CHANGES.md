@@ -1,5 +1,6 @@
 **Alpha #3 - xxth December 2026**
 
+- Chests/Traps and Treasure awards
 - Encounter Table and Seeding implemented.
 - Saved Game Version Checking.
 - Proper Gamepad Support.

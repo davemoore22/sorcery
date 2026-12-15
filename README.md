@@ -63,6 +63,7 @@ Brief gameplay videos are also available on [YouTube](https://www.youtube.com/ch
 
 Alpha #3 changes include:
 
+- Chests/Traps and Treasure Distribution
 - Saved Game Version Checking
 - Proper Gamepad Support
 - Added Debug/Profile Console
