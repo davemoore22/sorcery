@@ -34,6 +34,7 @@ namespace Sorcery { class Automap; }
 namespace Sorcery { class Chest; }
 namespace Sorcery { class Graveyard; }
 namespace Sorcery { class Inspect; }
+namespace Sorcery { class Combat; }
 namespace Sorcery { class Options; }
 namespace Sorcery { class Reorder; }
 namespace Sorcery { struct Tile; }
@@ -123,6 +124,7 @@ class Engine final : public Module {
 		std::unique_ptr<Graveyard> _graveyard;
 		std::unique_ptr<Victory> _victory;
 		std::unique_ptr<Chest> _chest;
+		std::unique_ptr<Combat> _combat;
 
 		std::optional<PendingElevator> _pending_elevator;
 		std::optional<PendingChute> _pending_chute;

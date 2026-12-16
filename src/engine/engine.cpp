@@ -39,6 +39,7 @@
 #include "drawables/drawable.hpp"	   // for DrawableResult, Drawable...
 #include "engine/automap.hpp"		   // for Automap
 #include "engine/chest.hpp"			   // for Chest
+#include "engine/combat.hpp"		   // for Combat
 #include "engine/define.hpp"		   // for MAP_SIZE, MOVE_BACKWARD
 #include "engine/enum.hpp"			   // for Result
 #include "engine/graveyard.hpp"		   // for Graveyard
@@ -47,29 +48,32 @@
 #include "game/game.hpp"			   // for Game
 #include "game/rewardgenerator.hpp"
 #include "game/spellcasting.hpp"
-#include "modules/tavern/inspect.hpp"	 // for Inspect
-#include "modules/tavern/reorder.hpp"	 // for Reorder
-#include "resources/imagestore.hpp"		 // for ImageStore
-#include "resources/itemstore.hpp"		 // for ItemStore
-#include "resources/levelstore.hpp"		 // for LevelStore
+#include "modules/tavern/inspect.hpp" // for Inspect
+#include "modules/tavern/reorder.hpp" // for Reorder
+#include "resources/encounterstore.hpp"
+#include "resources/imagestore.hpp"	  // for ImageStore
+#include "resources/itemstore.hpp"	  // for ItemStore
+#include "resources/levelstore.hpp"	  // for LevelStore
+#include "resources/monsterstore.hpp" // for MonsterStore
 #include "resources/rewardstore.hpp"
-#include "types/character/character.hpp" // for Character
-#include "types/character/inventory.hpp" // for Inventory
-#include "types/enum.hpp"				 // for TypeID, TypeID::BLUE_RIBBON
-#include "types/state.hpp"				 // for State
-#include "types/world/explore.hpp"		 // for Explore
-#include "types/world/level.hpp"		 // for Level
-#include "types/world/tile.hpp"			 // for Tile
-#include <SDL_events.h>					 // for SDL_PollEvent
-#include <algorithm>					 // for find
-#include <compare>						 // for operator>=, strong_ordering
-#include <cstdlib>						 // for abs
-#include <format>						 // for format
-#include <functional>					 // for function
-#include <map>							 // for map, operator==
-#include <string>						 // for basic_string, stoi
-#include <utility>						 // for get, pair
-#include <vector>						 // for vector
+#include "types/character/character.hpp"		// for Character
+#include "types/character/inventory.hpp"		// for Inventory
+#include "types/enum.hpp"						// for TypeID, TypeID::BLUE_RIBBON
+#include "types/monster/encountergenerator.hpp" // for EncounterGenerator
+#include "types/state.hpp"						// for State
+#include "types/world/explore.hpp"				// for Explore
+#include "types/world/level.hpp"				// for Level
+#include "types/world/tile.hpp"					// for Tile
+#include <SDL_events.h>							// for SDL_PollEvent
+#include <algorithm>							// for find
+#include <compare>								// for operator>=, strong_ordering
+#include <cstdlib>								// for abs
+#include <format>								// for format
+#include <functional>							// for function
+#include <map>									// for map, operator==
+#include <string>								// for basic_string, stoi
+#include <utility>								// for get, pair
+#include <vector>								// for vector
 
 Sorcery::Engine::Engine(Context &ctx)
 	: Module{ctx} {
@@ -81,6 +85,7 @@ Sorcery::Engine::Engine(Context &ctx)
 	_graveyard = std::make_unique<Graveyard>(_ctx);
 	_victory = std::make_unique<Victory>(_ctx);
 	_chest = std::make_unique<Chest>(_ctx);
+	_combat = std::make_unique<Combat>(this, &_ctx);
 
 	_initialise();
 };
@@ -299,12 +304,20 @@ auto Sorcery::Engine::start(const int mode) -> int {
 					if (!_check_for_wipe()) {
 						DEBUG_LOGF("Starting encounter for room {}", room_id);
 
-						// TEMPORARY: use reward 15 until combat supplies the real monster reward.
-						if (_start_chest(15) == ABORT_GAME)
+						EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
+						auto encounter{generator.generate_for_depth(_ctx.game->state->get_depth())};
+
+						const auto outcome{_combat->start(CombatRequest{.encounter = std::move(encounter),
+																		.origin = EncounterOrigin::SEEDED_ROOM,
+																		.room_id = room_id})};
+						_combat->stop();
+
+						if (outcome.result == CombatResult::ABORT)
 							return _abort();
 
-						// This is a temporary stand-in for winning the room encounter.
-						_ctx.game->state->clear_room_encounter(room_id);
+						// Consume the seeded encounter only when resolved successfully.
+						if (outcome.result == CombatResult::VICTORY || outcome.result == CombatResult::PEACEFUL)
+							_ctx.game->state->clear_room_encounter(room_id);
 
 						// Continue processing the destination tile only if the party survives.
 						if (!_check_for_wipe())
@@ -1432,22 +1445,20 @@ auto Sorcery::Engine::_start_chest(const unsigned int reward_id, const unsigned 
 			return 0;
 
 		const auto award{_ctx.game->award_reward(*treasure)};
-		DEBUG_LOGF("Reward {}: {} gold distributed, {} items obtained, {} lost",
-				   reward_id, award.gold_awarded, award.items_awarded.size(), award.items_lost.size());
+		DEBUG_LOGF("Reward {}: {} gold distributed, {} items obtained, {} lost", reward_id, award.gold_awarded,
+				   award.items_awarded.size(), award.items_lost.size());
 
 		// Present each reward in turn, using the ordinary single-line transient.
 		if (award.gold_recipients > 0)
-			_ctx.ui->queue_transient(
-				std::format("Each survivor gets {} g.p.", award.gold_per_character),
-				std::chrono::seconds{2}, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
+			_ctx.ui->queue_transient(std::format("Each survivor gets {} g.p.", award.gold_per_character),
+									 std::chrono::seconds{2}, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
 
 		for (const auto &[character_id, item_id] : award.items_awarded) {
 			const auto &character{_ctx.game->characters.at(character_id)};
 			const auto &item_type{_ctx.resources->items->get(item_id)};
 
-			_ctx.ui->queue_transient(
-				std::format("{} found a {}", character.get_name(), item_type.get_unknown_name()),
-				std::chrono::seconds{2}, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
+			_ctx.ui->queue_transient(std::format("{} found a {}", character.get_name(), item_type.get_unknown_name()),
+									 std::chrono::seconds{2}, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
 		}
 
 		return 0;

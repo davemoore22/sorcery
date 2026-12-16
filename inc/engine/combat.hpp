@@ -1,0 +1,84 @@
+// Copyright (C) 2026 Dave Moore
+//
+// This file is part of Sorcery.
+//
+// Sorcery is free software: you can redistribute it and/or modify it under the
+// terms of the GNU General Public License as published by the Free Software
+// Foundation, either version 2 of the License, or (at your option) any later
+// version.
+//
+// Sorcery is distributed in the hope that it will be useful, but WITHOUT ANY
+// WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+// A PARTICULAR PURPOSE.  See the GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License along with
+// Sorcery.  If not, see <http://www.gnu.org/licenses/>.
+//
+// If you modify this program, or any covered work, by linking or combining
+// it with the libraries referred to in README (or a modified version of
+// said libraries), containing parts covered by the terms of said libraries,
+// the licensors of this program grant you additional permission to convey
+// the resulting work.
+
+#pragma once
+
+#include "core/module.hpp"
+#include "types/monster/encounter.hpp"
+#include "types/monster/monstergroup.hpp"
+#include <cstddef>
+#include <optional>
+
+namespace Sorcery {
+
+class Engine;
+struct Context;
+
+// Why the encounter began. Rules can differ for seeded, scripted and alarm encounters.
+enum class EncounterOrigin {
+	RANDOM,
+	SEEDED_ROOM,
+	SCRIPTED,
+	ALARM
+};
+
+// Deliberately independent of chest results.
+enum class CombatResult {
+	VICTORY,
+	PEACEFUL,
+	ESCAPED,
+	PARTY_WIPE,
+	ABORT
+};
+
+struct CombatRequest {
+		Encounter encounter;
+		EncounterOrigin origin{EncounterOrigin::RANDOM};
+		std::optional<std::size_t> room_id{};
+};
+
+struct CombatOutcome {
+		CombatResult result{CombatResult::ABORT};
+		std::optional<unsigned int> reward_id{};
+		unsigned int gold_multiplier{1};
+};
+
+// Engine-owned controller for the combat lifecycle.
+class Combat final : public Module {
+
+	public:
+		Combat(Engine *engine, Context *ctx);
+		Combat() = delete;
+		~Combat() override;
+
+		Combat(const Combat &) = delete;
+		auto operator=(const Combat &) -> Combat & = delete;
+
+		[[nodiscard]] auto start(CombatRequest request) -> CombatOutcome;
+		auto stop() -> void;
+
+	private:
+		// Non-owning: Engine owns this Combat instance.
+		Engine *_engine{};
+};
+
+} // namespace Sorcery
