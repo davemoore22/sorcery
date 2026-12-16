@@ -50,16 +50,41 @@ enum class CombatResult {
 	ABORT
 };
 
+// The side permitted to act during a surprise round.
+enum class SurpriseSide {
+	NONE,
+	PARTY,
+	MONSTERS
+};
+
+enum class FriendlyDecision {
+	FIGHT,
+	LEAVE
+};
+
+// Overrides apply to one encounter only; absent settings use normal rules.
+struct CombatOverrides {
+		std::optional<bool> friendly{};
+		std::optional<SurpriseSide> surprise{};
+		std::optional<FriendlyDecision> friendly_decision{};
+		std::optional<unsigned int> placeholder_rounds{};
+		std::optional<CombatResult> result{};
+};
+
 struct CombatRequest {
 		Encounter encounter;
 		EncounterOrigin origin{EncounterOrigin::RANDOM};
 		std::optional<std::size_t> room_id{};
+		CombatOverrides overrides{};
 };
 
 struct CombatOutcome {
 		CombatResult result{CombatResult::ABORT};
 		std::optional<unsigned int> reward_id{};
 		unsigned int gold_multiplier{1};
+		bool friendly{};
+		SurpriseSide surprise{SurpriseSide::NONE};
+		unsigned int rounds_completed{};
 };
 
 // Engine-owned controller for the combat lifecycle.
@@ -77,6 +102,9 @@ class Combat final : public Module {
 		auto stop() -> void;
 
 	private:
+		[[nodiscard]] auto _roll_surprise() const -> SurpriseSide;
+		[[nodiscard]] auto _roll_friendly(const Encounter &encounter) const -> bool;
+
 		// Non-owning: Engine owns this Combat instance.
 		Engine *_engine{};
 };

@@ -67,7 +67,16 @@ const Cheat::Action Cheat::_actions[]{
 	{"Toggle MAPORFIC", &Cheat::toggle_shield},
 	{"Give party quest items", &Cheat::give_party_quest_items},
 	{"Start chest event", &Cheat::start_chest_event},
-	{"Generate encounter", &Cheat::generate_encounter},
+	{"Generate Random Encounter", &Cheat::generate_random_encounter},
+	{"Generate Hostile Encounter (No Surprise)", &Cheat::generate_hostile_encounter_no_surprise},
+	{"Generate Hostile Encounter (Surprises Foes)", &Cheat::generate_hostile_encounter_surprises_foes},
+	{"Generate Hostile Encounter (Surprised by Foes)", &Cheat::generate_hostile_encounter_surprised_by_foes},
+	{"Generate Hostile Encounter (Aborts)", &Cheat::generate_hostile_encounter_aborts},
+	{"Generate Hostile Encounter (Party Wipe)", &Cheat::generate_hostile_encounter_party_wipe},
+	{"Generate Hostile Encounter (Escapes)", &Cheat::generate_hostile_encounter_escapes},
+	{"Generate Friendly Encounter (Fights)", &Cheat::generate_friendly_encounter_fights},
+	{"Generate Friendly Encounter (Cancels Surprise)", &Cheat::generate_friendly_encounter_cancels_surprise},
+	{"Generate Friendly Encounter (Leaves)", &Cheat::generate_friendly_encounter_leaves},
 	{"Toggle debug display", &Cheat::show_debug},
 };
 
@@ -87,6 +96,92 @@ auto Sorcery::Cheat::execute(const Action &action) -> void {
 	std::invoke(action.handler, this);
 }
 
+// Hostile encounter: neither side is surprised.
+auto Sorcery::Cheat::generate_hostile_encounter_no_surprise() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 0);
+	_ctx.controller->set_selected("debug_combat_surprise", 0);
+	_ctx.controller->set_selected("debug_combat_rounds", 2);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Hostile encounter: the party surprises the monsters.
+auto Sorcery::Cheat::generate_hostile_encounter_surprises_foes() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 0);
+	_ctx.controller->set_selected("debug_combat_surprise", 1);
+	_ctx.controller->set_selected("debug_combat_rounds", 2);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_surprised_by_foes() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 0);
+	_ctx.controller->set_selected("debug_combat_surprise", 2);
+	_ctx.controller->set_selected("debug_combat_rounds", 2);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Hostile encounter: force the party to lose.
+auto Sorcery::Cheat::generate_hostile_encounter_party_wipe() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 0);
+	_ctx.controller->set_selected("debug_combat_surprise", 0);
+	_ctx.controller->set_selected("debug_combat_result", 3);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Hostile encounter: force the party to escape.
+auto Sorcery::Cheat::generate_hostile_encounter_escapes() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 0);
+	_ctx.controller->set_selected("debug_combat_surprise", 0);
+	_ctx.controller->set_selected("debug_combat_result", 2);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Hostile encounter: force an abort.
+auto Sorcery::Cheat::generate_hostile_encounter_aborts() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 0);
+	_ctx.controller->set_selected("debug_combat_surprise", 0);
+	_ctx.controller->set_selected("debug_combat_result", 4);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+auto Sorcery::Cheat::generate_friendly_encounter_leaves() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 1);
+	_ctx.controller->set_selected("debug_combat_friendly_decision", 1);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Friendly encounter: the party decides to fight.
+auto Sorcery::Cheat::generate_friendly_encounter_fights() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 1);
+	_ctx.controller->set_selected("debug_combat_friendly_decision", 0);
+	_ctx.controller->set_selected("debug_combat_rounds", 2);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Friendly encounter: force surprise, then fight.
+// The friendly encounter should CANCEL the surprise.
+auto Sorcery::Cheat::generate_friendly_encounter_cancels_surprise() -> void {
+
+	_ctx.controller->set_selected("debug_combat_friendly", 1);
+	_ctx.controller->set_selected("debug_combat_surprise", 2);
+	_ctx.controller->set_selected("debug_combat_friendly_decision", 0);
+	_ctx.controller->set_selected("debug_combat_rounds", 2);
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+// Completely natural encounter: all checks are rolled normally.
+auto Sorcery::Cheat::generate_random_encounter() -> void {
+
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
 auto Sorcery::Cheat::start_chest_event() -> void {
 
 	DEBUG_LOG("debug_start_chest_event");
@@ -102,26 +197,6 @@ auto Sorcery::Cheat::harm_party_to_min() -> void {
 		auto &cur_char{_game.characters.at(idx)};
 		const auto hp{_ctx.get_random(Enums::System::Random::D4)};
 		cur_char.set_current_hp(hp);
-	}
-}
-auto Sorcery::Cheat::generate_encounter() -> void {
-
-	DEBUG_LOG("debug_generate_encounter");
-
-	EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
-
-	for (int depth{-1}; depth >= -10; --depth) {
-
-		const auto encounter{generator.generate_for_depth(depth)};
-
-		DEBUG_LOGF("Encounter generated for depth {}", depth);
-
-		for (const auto &group : encounter.groups()) {
-
-			const auto type{_ctx.resources->monsters->get(static_cast<int>(group.type_id()))};
-
-			DEBUG_LOGF("  {} x {}", group.monsters().size(), type.get_known_name_plural());
-		}
 	}
 }
 

@@ -223,6 +223,23 @@ auto Sorcery::Engine::start(const int mode) -> int {
 				continue;
 			}
 
+			// One-shot debug encounter; existing selections configure its rules.
+			if (_ctx.controller->has_flag("debug_start_combat")) {
+
+				_ctx.controller->unset_flag("debug_start_combat");
+				const auto outcome{_start_combat(EncounterOrigin::RANDOM)};
+				if (outcome.result == CombatResult::ABORT)
+					return _abort();
+
+				fade_in(
+					[this] {
+						_ctx.ui->display_engine();
+					},
+					QUICK_FADE);
+
+				continue;
+			}
+
 			// Check for UI toggle
 			const auto old_monochrome{_ctx.controller->get_monochrome()};
 
@@ -304,13 +321,7 @@ auto Sorcery::Engine::start(const int mode) -> int {
 					if (!_check_for_wipe()) {
 						DEBUG_LOGF("Starting encounter for room {}", room_id);
 
-						EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
-						auto encounter{generator.generate_for_depth(_ctx.game->state->get_depth())};
-
-						const auto outcome{_combat->start(CombatRequest{.encounter = std::move(encounter),
-																		.origin = EncounterOrigin::SEEDED_ROOM,
-																		.room_id = room_id})};
-						_combat->stop();
+						const auto outcome{_start_combat(EncounterOrigin::SEEDED_ROOM, room_id)};
 
 						if (outcome.result == CombatResult::ABORT)
 							return _abort();
@@ -1419,6 +1430,50 @@ auto Sorcery::Engine::_process_tile_entry(const Coordinate from, const Coordinat
 
 	// Continue processing ordinary tile events.
 	return _process_current_tile();
+}
+
+// Generate a dungeon encounter and consume optional one-shot test overrides.
+// Scripted and alarm encounters can later supply specific monster groups.
+auto Sorcery::Engine::_start_combat(const EncounterOrigin origin, const std::optional<std::size_t> room_id)
+	-> CombatOutcome {
+
+	EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
+	CombatRequest request{.encounter = generator.generate_for_depth(_ctx.game->state->get_depth()),
+					  .origin = origin,
+					  .room_id = room_id};
+
+	const auto take_selection = [this](const std::string_view name) -> std::optional<int> {
+		if (!_ctx.controller->has_selected(name))
+			return std::nullopt;
+
+		const auto value{_ctx.controller->get_selected(name)};
+		_ctx.controller->unset_selected(name);
+		return value;
+	};
+
+	// 0 = hostile, 1 = friendly.
+	if (const auto v{take_selection("debug_combat_friendly")}; v && (*v == 0 || *v == 1))
+		request.overrides.friendly = (*v == 1);
+
+	// 0 = no surprise, 1 = party surprise, 2 = monster surprise.
+	if (const auto v{take_selection("debug_combat_surprise")}; v && *v >= 0 && *v <= 2)
+		request.overrides.surprise = static_cast<SurpriseSide>(*v);
+
+	// 0 = fight, 1 = leave in peace, if the encounter is friendly.
+	if (const auto v{take_selection("debug_combat_friendly_decision")}; v && *v >= 0 && *v <= 1)
+		request.overrides.friendly_decision = static_cast<FriendlyDecision>(*v);
+
+	// 1..20 normal placeholder rounds, plus any surprise round.
+	if (const auto v{take_selection("debug_combat_rounds")}; v && *v >= 1 && *v <= 20)
+		request.overrides.placeholder_rounds = static_cast<unsigned int>(*v);
+
+	// CombatResult values: victory=0, peaceful=1, escaped=2, party_wipe=3, abort=4.
+	if (const auto v{take_selection("debug_combat_result")}; v && *v >= 0 && *v <= 4)
+		request.overrides.result = static_cast<CombatResult>(*v);
+
+	const auto outcome{_combat->start(std::move(request))};
+	_combat->stop();
+	return outcome;
 }
 
 auto Sorcery::Engine::_start_chest(const unsigned int reward_id, const unsigned int gold_multiplier) -> int {
