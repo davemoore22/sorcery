@@ -977,7 +977,7 @@ auto Sorcery::ScreenRenderer::_draw_license(Component *component, const std::str
 		ImGui::SetCursorPos(pos);
 
 		with_Child("license_child",
-				   ImVec2{_ui.metrics->grid_sz() * component->w, _ui.metrics->grid_sz() * component->h},
+				   ImVec2(_ui.metrics->grid_sz() * component->w, _ui.metrics->grid_sz() * component->h),
 				   ImGuiChildFlags_NavFlattened, ImGuiWindowFlags_AlwaysVerticalScrollbar) {
 
 			UIStyle::set_text_dim(_ctx);

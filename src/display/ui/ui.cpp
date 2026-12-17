@@ -414,8 +414,8 @@ auto Sorcery::UI::_setup_windows() -> void {
 // Colour Gradient Helper function
 auto Sorcery::UI::get_hl_colour(const double percent) const -> ImColor {
 
-	const auto first{ImVec4{0xbf, 0xbf, 0xff, _ctx.animation->fade}};
-	const auto second{ImVec4{0x00, 0x00, 0x3f, _ctx.animation->fade}};
+	const auto first{ImVec4{0xbf, 0xbf, 0xff, static_cast<float>(_ctx.animation->fade)}};
+	const auto second{ImVec4{0x00, 0x00, 0x3f, static_cast<float>(_ctx.animation->fade)}};
 
 	const auto red{static_cast<int>(first.x + percent * (second.x - first.x))};
 	const auto green{static_cast<int>(first.y + percent * (second.y - first.y))};
@@ -438,20 +438,20 @@ auto Sorcery::UI::lerp_colour_engine(const ImVec4 col_from, const ImVec4 col_to,
 	const auto p{static_cast<float>(percent)};
 
 	return ImVec4{std::lerp(col_from.x, col_to.x, p), std::lerp(col_from.y, col_to.y, p),
-				  std::lerp(col_from.z, col_to.z, p), _ctx.animation->fade};
+				  std::lerp(col_from.z, col_to.z, p), static_cast<float>(_ctx.animation->fade)};
 }
 
 // Colour Gradient Helper function
 auto Sorcery::UI::lerp_colour(const ImVec4 col_from, const ImVec4 col_to, const double percent) const -> ImVec4 {
 
-	const auto first{ImVec4{col_from.x, col_from.y, col_from.z, _ctx.animation->fade}};
-	const auto second{ImVec4{col_to.x, col_to.y, col_to.z, _ctx.animation->fade}};
+	const auto first{ImVec4{col_from.x, col_from.y, col_from.z, static_cast<float>(_ctx.animation->fade)}};
+	const auto second{ImVec4{col_to.x, col_to.y, col_to.z, static_cast<float>(_ctx.animation->fade)}};
 
 	const auto red{static_cast<int>(first.x + percent * (second.x - first.x))};
 	const auto green{static_cast<int>(first.y + percent * (second.y - first.y))};
 	const auto blue{static_cast<int>(first.z + percent * (second.z - first.z))};
 
-	return ImVec4{red, green, blue, 1.0f};
+	return ImVec4(red, green, blue, 1.0f);
 }
 
 // Wrapper for next function
@@ -503,7 +503,7 @@ auto Sorcery::UI::draw_fg_image_with_idx(std::string_view layer, std::string_vie
 		with_Window(std::string(layer).c_str(), nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs) {
 			ImGui::SetCursorPos(p_min);
 			ImGui::GetWindowDrawList()->AddRectFilled(p_min, ImVec2(p_min.x + p_sz.x, p_min.y + p_sz.y),
-													  ImColor{ImVec4{0.5f, 0.5f, 0.5f, _ctx.animation->fade}});
+													  ImColor{ImVec4{0.5f, 0.5f, 0.5f, static_cast<float>(_ctx.animation->fade)}});
 		}
 
 		return;
@@ -552,7 +552,7 @@ auto Sorcery::UI::draw_fg_image_with_idx(std::string_view layer, std::string_vie
 
 	// Work out the source rect to copy
 	const auto from{
-		ImVec4{tile_size * (idx % tile_row_count), tile_size * (idx / tile_row_count), tile_size, tile_size}};
+		ImVec4(tile_size * (idx % tile_row_count), tile_size * (idx / tile_row_count), tile_size, tile_size)};
 	const auto uv_0{ImVec2{from.x / image_size.x, from.y / image_size.y}};
 	const auto uv_1{ImVec2{(from.x + tile_size) / image_size.x, (from.y + tile_size) / image_size.y}};
 
@@ -573,7 +573,7 @@ auto Sorcery::UI::draw_fg_image_with_idx(std::string_view layer, std::string_vie
 																		  tint.z * offset_effect.brightness, tint.w})};
 
 			const ImVec4 offset_tint{offset_colour.x, offset_colour.y, offset_colour.z,
-									 offset_colour.w * offset_effect.alpha * _ctx.animation->fade};
+									 static_cast<float>(offset_colour.w * offset_effect.alpha * _ctx.animation->fade)};
 
 			const ImVec2 offset_pos{p_min.x + offset_effect.offset.x, p_min.y + offset_effect.offset.y};
 
@@ -584,7 +584,7 @@ auto Sorcery::UI::draw_fg_image_with_idx(std::string_view layer, std::string_vie
 
 		ImGui::SetCursorPos(p_min);
 
-		const ImVec4 tint_col{tint.x, tint.y, tint.z, tint.w * _ctx.animation->fade};
+		const ImVec4 tint_col{tint.x, tint.y, tint.z, static_cast<float>(tint.w * _ctx.animation->fade)};
 
 		ImGui::ImageWithBg(texture, p_sz, uv_0, uv_1, ImVec4{0.0f, 0.0f, 0.0f, 0.0f}, tint_col);
 	}
@@ -624,7 +624,7 @@ auto Sorcery::UI::draw_fg_image(Component *component) -> void {
 			const auto scaling{_ctx.display->get_display_metrics().scale};
 			ImGui::GetWindowDrawList()->AddRectFilled(metrics->grid_pos(x, y),
 													  metrics->grid_pos(x + 200 * scaling, y + 200 * scaling),
-													  ImColor{ImVec4{0.5f, 0.5f, 0.5f, _ctx.animation->fade}});
+													  ImColor{ImVec4{0.5f, 0.5f, 0.5f, static_cast<float>(_ctx.animation->fade)}});
 		}
 
 		return;
@@ -642,7 +642,7 @@ auto Sorcery::UI::draw_fg_image(Component *component) -> void {
 		const auto scaling{_ctx.display->get_display_metrics().scale};
 		auto src_image{images->get(source)};
 		const auto resized{
-			Size{(intptr_t)src_image.width * scale * scaling, (intptr_t)src_image.height * scale * scaling}};
+			Size((intptr_t)src_image.width * scale * scaling, (intptr_t)src_image.height * scale * scaling)};
 
 		// Work out where to draw the image
 		const auto x{std::invoke([&] {
@@ -681,7 +681,7 @@ auto Sorcery::UI::draw_cursor(const bool value) -> void {
 auto Sorcery::UI::draw_help_icon() -> void {
 
 	const auto scale{_ctx.display->get_display_metrics().scale};
-	const auto fade{_ctx.animation->fade};
+	const auto fade{static_cast<float>(_ctx.animation->fade)};
 	const auto font_size{_ctx.ui->metrics->font_sz()};
 	const auto icon_depth{UIStyle::icon_depth(scale)};
 	const auto viewport{ImGui::GetMainViewport()};
@@ -710,7 +710,7 @@ auto Sorcery::UI::draw_help_icon() -> void {
 auto Sorcery::UI::draw_build_info() -> void {
 
 	const auto scale{_ctx.display->get_display_metrics().scale};
-	const auto fade{_ctx.animation->fade};
+	const auto fade{static_cast<float>(_ctx.animation->fade)};
 	const auto font_size{_ctx.ui->metrics->font_sz()};
 	const auto viewport{ImGui::GetMainViewport()};
 
@@ -735,7 +735,7 @@ auto Sorcery::UI::draw_build_info() -> void {
 auto Sorcery::UI::draw_shadowed_text(ImVec2 pos, const std::string_view text, const ImVec4 colour, const float scale)
 	-> void {
 
-	const auto fade{_ctx.animation->fade};
+	const auto fade{static_cast<float>(_ctx.animation->fade)};
 
 	const auto shadow_colour{ImGui::ColorConvertFloat4ToU32(ImVec4{0.0f, 0.0f, 0.0f, fade})};
 	const auto text_colour{ImGui::ColorConvertFloat4ToU32(colour)};
@@ -751,7 +751,7 @@ auto Sorcery::UI::draw_ui_status() -> void {
 		return;
 
 	const auto scale{_ctx.display->get_display_metrics().scale};
-	const auto fade{_ctx.animation->fade};
+	const auto fade{static_cast<float>(_ctx.animation->fade)};
 
 	const auto viewport{ImGui::GetMainViewport()};
 
@@ -819,14 +819,14 @@ auto Sorcery::UI::draw_cursor() -> void {
 		// Work out what cursor to draw
 		auto src_image{images->get(std::string{ICONS_TEXTURE})};
 		const auto icon_sz{src_image.width / ICONS_TILE_ROW_COUNT};
-		const auto texture_sz{ImVec2{src_image.width, src_image.height}};
+		const auto texture_sz{ImVec2(src_image.width, src_image.height)};
 		const auto scale{_ctx.display->get_display_metrics().scale};
 		const auto dest_sz{ImVec2{32 * scale, 32 * scale}};
 		const auto cursor_idx{_ctx.controller->get_busy() ? ICON_HOURGLASS : ICON_CURSOR};
 
 		// Work out the source rect to copy (normalise to 0.0f - 1.0f)
-		const auto from{ImVec4{icon_sz * (cursor_idx % ICONS_TILE_ROW_COUNT),
-							   icon_sz * (cursor_idx / ICONS_TILE_ROW_COUNT), icon_sz, icon_sz}};
+		const auto from{ImVec4(icon_sz * (cursor_idx % ICONS_TILE_ROW_COUNT),
+							   icon_sz * (cursor_idx / ICONS_TILE_ROW_COUNT), icon_sz, icon_sz)};
 		const auto uv_0{ImVec2{from.x / texture_sz.x, from.y / texture_sz.y}};
 		const auto uv_1{ImVec2{(from.x + icon_sz) / texture_sz.x, (from.y + icon_sz) / texture_sz.y}};
 
@@ -839,7 +839,7 @@ auto Sorcery::UI::draw_cursor() -> void {
 			ImVec4{cursor_col.x * cursor_depth.brightness, cursor_col.y * cursor_depth.brightness,
 				   cursor_col.z * cursor_depth.brightness, cursor_col.w})};
 		const ImVec4 offset_tint{offset_colour.x, offset_colour.y, offset_colour.z,
-								 offset_colour.w * cursor_depth.alpha * _ctx.animation->fade};
+								 static_cast<float>(offset_colour.w * cursor_depth.alpha * _ctx.animation->fade)};
 
 		auto *draw_list{ImGui::GetForegroundDrawList()};
 
@@ -2019,13 +2019,13 @@ auto Sorcery::UI::draw_options() -> void {
 		const auto tabs_width{component.w * metrics->grid_sz()};
 		const auto tabs_height{component.h * metrics->grid_sz()};
 
-		with_Child("options_tab_bar_child", ImVec2{tabs_width, tabs_height}) {
+		with_Child("options_tab_bar_child", ImVec2(tabs_width, tabs_height)) {
 
 			UIStyle::set_tab_black(_ctx);
 
-			set_StyleColor(ImGuiCol_Button, ImVec4{0.16f, 0.66f, 0.45f, _ctx.animation->fade});
-			set_StyleColor(ImGuiCol_ButtonHovered, ImVec4{0.0f, 1.0f, 0.57f, _ctx.animation->fade});
-			set_StyleColor(ImGuiCol_Text, ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade});
+			set_StyleColor(ImGuiCol_Button, ImVec4{0.16f, 0.66f, 0.45f, static_cast<float>(_ctx.animation->fade)});
+			set_StyleColor(ImGuiCol_ButtonHovered, ImVec4{0.0f, 1.0f, 0.57f, static_cast<float>(_ctx.animation->fade)});
+			set_StyleColor(ImGuiCol_Text, ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)});
 
 			const auto draw_option_list = [&](const auto &options, const std::string_view tabname) {
 				for (const auto &[option, label] : options) {
@@ -2115,7 +2115,7 @@ auto Sorcery::UI::draw_options() -> void {
 			set_StyleColor(ImGuiCol_ButtonHovered, ImVec4{col});
 			set_StyleColor(ImGuiCol_ButtonActive, ImVec4{col});
 
-			ImGui::SetCursorPos(ImVec2{centre - (btn_size.x + metrics->grid_sz()), button_y * metrics->grid_sz()});
+			ImGui::SetCursorPos(ImVec2(centre - (btn_size.x + metrics->grid_sz()), button_y * metrics->grid_sz()));
 
 			if (ImGui::Button(save_lbl.c_str(), btn_size)) {
 
@@ -2124,7 +2124,7 @@ auto Sorcery::UI::draw_options() -> void {
 				_ctx.controller->go_to(_ctx.get_flag("in_engine") ? Enums::Screen::ENGINE : Enums::Screen::MAINMENU);
 			}
 
-			ImGui::SetCursorPos(ImVec2{centre + metrics->grid_sz(), button_y * metrics->grid_sz()});
+			ImGui::SetCursorPos(ImVec2(centre + metrics->grid_sz(), button_y * metrics->grid_sz()));
 
 			if (ImGui::Button(cancel_lbl.c_str(), btn_size)) {
 
@@ -2244,8 +2244,8 @@ auto Sorcery::UI::draw_icons() -> void {
 			const auto colour{UIStyle::icon_colour(icon_idx)};
 
 			const auto normal_tint{_ctx.controller->get_monochrome()
-									   ? ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade}
-									   : ImVec4{colour.x, colour.y, colour.z, _ctx.animation->fade}};
+									   ? ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)}
+									   : ImVec4{colour.x, colour.y, colour.z, static_cast<float>(_ctx.animation->fade)}};
 
 			const auto hovered{ImGui::IsItemHovered()};
 			const auto tint{hovered ? hovered_tint : normal_tint};
@@ -2462,19 +2462,19 @@ auto Sorcery::UI::draw_party_panel() -> void {
 auto Sorcery::UI::_get_status_color(Character *character) const -> ImVec4 {
 
 	if (character->get_current_hp() <= 0)
-		return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+		return ImVec4{1.0f, 0.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 
 	switch (character->get_status()) {
 		using enum Enums::Character::Status;
 	case OK:
 		if (character->get_poisoned_rate() > 0)
-			return ImVec4{0.0f, 1.0f, 0.0f, _ctx.animation->fade};
+			return ImVec4{0.0f, 1.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		else if (character->get_max_hp() / character->get_current_hp() > 10)
-			return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+			return ImVec4{1.0f, 0.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		else if (character->get_max_hp() / character->get_current_hp() > 5)
-			return ImVec4{1.0f, 1.0f, 0.0f, _ctx.animation->fade};
+			return ImVec4{1.0f, 1.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		else
-			return ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade};
+			return ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	case AFRAID:
 		[[fallthrough]];
@@ -2482,29 +2482,29 @@ auto Sorcery::UI::_get_status_color(Character *character) const -> ImVec4 {
 		[[fallthrough]];
 	case ASLEEP:
 		if (character->get_max_hp() / character->get_current_hp() > 10)
-			return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+			return ImVec4{1.0f, 0.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		else if (character->get_max_hp() / character->get_current_hp() > 5)
-			return ImVec4{1.0f, 1.0f, 0.0f, _ctx.animation->fade};
+			return ImVec4{1.0f, 1.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		else
-			return ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade};
+			return ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	case ASHES:
-		return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+		return ImVec4{1.0f, 0.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	case DEAD:
-		return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+		return ImVec4{1.0f, 0.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	case HELD:
-		return ImVec4{0.5f, 0.0f, 0.5f, _ctx.animation->fade};
+		return ImVec4{0.5f, 0.0f, 0.5f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	case LOST:
-		return ImVec4{1.0f, 0.0f, 0.0f, _ctx.animation->fade};
+		return ImVec4{1.0f, 0.0f, 0.0f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	case STONED:
-		return ImVec4{0.5f, 0.5f, 0.5f, _ctx.animation->fade};
+		return ImVec4{0.5f, 0.5f, 0.5f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	default:
-		return ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade};
+		return ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
 		break;
 	}
 }
@@ -2525,7 +2525,7 @@ auto Sorcery::UI::draw_spell_info() -> void {
 	with_Window(WINDOW_LAYER_TEXTS, nullptr, ImGuiWindowFlags_NoDecoration) {
 
 		ImGui::SetCursorPos(pos);
-		with_Child("spell_child", ImVec2{metrics->grid_sz() * cmp.w, metrics->grid_sz() * cmp.h}) {
+		with_Child("spell_child", ImVec2(metrics->grid_sz() * cmp.w, metrics->grid_sz() * cmp.h)) {
 			draw_spell_info_contents(spell_id, cmp.font);
 		}
 	}
@@ -2790,7 +2790,7 @@ auto Sorcery::UI::draw_frame_background(const ImVec2 p_min, const ImVec2 p_max, 
 
 	const ImU32 bg{_ctx.controller->get_monochrome()
 					   ? ImColor{0.0f, 0.0f, 0.0f, 1.0f}
-					   : ImColor{colour.x, colour.y, colour.z, colour.w * _ctx.animation->fade}};
+					   : ImColor{colour.x, colour.y, colour.z, static_cast<float>(colour.w * _ctx.animation->fade)}};
 
 	// std::println("window=({}, {}) p_min=({}, {}) p_max=({}, {})", ImGui::GetWindowPos().x, ImGui::GetWindowPos().y,
 	//			 p_min.x, p_min.y, p_max.x, p_max.y);
@@ -2862,7 +2862,7 @@ auto Sorcery::UI::draw_menu(const std::string name, const ImColor sel_color, con
 	const auto y{pos.y == -1.0f ? (ImGui::GetMainViewport()->Size.y - sz.y) / 2.0f : metrics->grid_y(pos.y)};
 
 	// Set the Style for the Menu (this is a bit of a hack, but it works)
-	set_StyleColor(ImGuiCol_FrameBg, ImVec4{0.0f, 0.0f, 0.0f, 1.0f - _ctx.animation->fade});
+	set_StyleColor(ImGuiCol_FrameBg, ImVec4{0.0f, 0.0f, 0.0f, static_cast<float>(1.0f - _ctx.animation->fade)});
 	set_StyleColor(ImGuiCol_HeaderActive, ImVec4{sel_color});
 	set_StyleColor(ImGuiCol_HeaderHovered, ImVec4{sel_color});
 	UIStyle::set_faded_with_disabled(_ctx);
@@ -3156,8 +3156,8 @@ auto Sorcery::UI::draw_transient() -> void {
 		const auto p_min{ImGui::GetWindowPos()};
 		const auto p_max{ImVec2{p_min.x + width, p_min.y + height}};
 
-		draw_frame(p_min, p_max, ImVec4{ui_colour.x, ui_colour.y, ui_colour.z, _ctx.animation->fade},
-				   ImVec4{ui_bg_colour.x, ui_bg_colour.y, ui_bg_colour.z, _ctx.animation->fade}, frame_rd);
+		draw_frame(p_min, p_max, ImVec4{ui_colour.x, ui_colour.y, ui_colour.z, static_cast<float>(_ctx.animation->fade)},
+				   ImVec4{ui_bg_colour.x, ui_bg_colour.y, ui_bg_colour.z, static_cast<float>(_ctx.animation->fade)}, frame_rd);
 
 		ImGui::SetCursorPos(ImVec2{padding, padding});
 		ImGui::TextUnformatted(message.text.c_str());
@@ -3179,7 +3179,7 @@ auto Sorcery::UI::draw_atlas_image(ImDrawList *draw_list, const AtlasImage &imag
 	// Draw a placeholder when images are disabled
 	if (!images->show_images) {
 
-		draw_list->AddRectFilled(image.p_min, image.p_max, ImColor{ImVec4{0.2f, 0.2f, 0.2f, _ctx.animation->fade}});
+		draw_list->AddRectFilled(image.p_min, image.p_max, ImColor{ImVec4{0.2f, 0.2f, 0.2f, static_cast<float>(_ctx.animation->fade)}});
 
 		return;
 	}
@@ -3219,7 +3219,7 @@ auto Sorcery::UI::draw_atlas_image(ImDrawList *draw_list, const AtlasImage &imag
 
 	const auto texture{ImTextureRef(_to_imgui(src_image.texture))};
 
-	const ImU32 tint{ImColor{image.tint.x, image.tint.y, image.tint.z, image.tint.w * _ctx.animation->fade}};
+	const ImU32 tint{ImColor{image.tint.x, image.tint.y, image.tint.z, static_cast<float>(image.tint.w * _ctx.animation->fade)}};
 
 	switch (image.mode) {
 
@@ -3264,7 +3264,7 @@ auto Sorcery::UI::draw_tiled_bg_atlas([[maybe_unused]] Component *component) -> 
 
 	draw_atlas_image(WINDOW_LAYER_BG,
 					 AtlasImage{.source = BACKGROUNDS_TEXTURE,
-								.idx = _ctx.animation->wp_idx,
+								.idx = static_cast<int>(_ctx.animation->wp_idx),
 								.source_tile_size = ImVec2{400.0f, 400.0f},
 								.draw_tile_size = ImVec2{400.0f, 400.0f},
 								.p_min = viewport->Pos,

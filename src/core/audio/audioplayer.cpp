@@ -252,7 +252,7 @@ auto Sorcery::AudioPlayer::update() -> void {
 					int converted{
 						swr_convert(_swr, &out_data, out_samples, (const uint8_t **)_frame->data, _frame->nb_samples)};
 
-					int size{converted * _spec.channels * sizeof(float)};
+					int size{static_cast<int>(converted * _spec.channels * sizeof(float))};
 
 					float *samples{reinterpret_cast<float *>(out_data)};
 					int sample_count{converted * _spec.channels};

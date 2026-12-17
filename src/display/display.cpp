@@ -245,7 +245,7 @@ auto Sorcery::Display::get_SDL_window_size() -> Size {
 
 	int w{0}, h{0};
 	SDL_GetWindowSize(_SDL_window, &w, &h);
-	return Size{w, h};
+	return Size{static_cast<unsigned int>(w), static_cast<unsigned int>(h)};
 }
 
 /// @brief

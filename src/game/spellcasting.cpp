@@ -473,7 +473,7 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 			return false;
 
 		const auto chance{caster.abilities().at(LOKTOFELT_SUCCESS)};
-		const int roll{_ctx.get_random(D100)};
+		const int roll{static_cast<int>(_ctx.get_random(D100))};
 
 		// Forget LOKTOFEIT here regardless of success
 		caster.magic().forget_spell(LOKTOFEIT);

@@ -8,9 +8,9 @@ Compilation notes for Sorcery (**Updated 27th September 2026**).
 
 Sorcery uses a **single source tree** which builds on both Linux and Windows.
 
-The primary development platform is Ubuntu/Debian Linux. Windows builds are supported using **MSYS2 UCRT64**, GCC, CMake, and Ninja. Other Windows toolchains are not currently tested or supported by the project, although contributions documenting them are welcome.
+The primary development platform is Ubuntu/Debian Linux. The GCC build on Linux and Windows (MSYS2 UCRT64) uses C++26 reflection and requires GCC 16.1 or later. The current development toolchain uses GCC 16.2.
 
-The project targets **C++26** and uses C++ reflection, so **GCC 16.1 or later is required**. The current development toolchain uses GCC 16.2.
+For native Visual Studio builds, follow [Windows with MSVC](#windows-with-msvc). MSVC and Apple Clang use C++23 with the project's pinned `magic_enum` adapter.
 
 No separate Linux or Windows source tree is required. Platform-specific differences are handled by CMake and the source code.
 
@@ -18,7 +18,7 @@ No separate Linux or Windows source tree is required. Platform-specific differen
 
 ## TL;DR
 
-The common CMake workflow on both platforms is:
+For Linux and MSYS2 UCRT64, run the following commands.
 
 ```sh
 cmake -S . -B build
@@ -69,7 +69,25 @@ Sorcery is currently developed and tested primarily with:
 
 Linux remains the primary development platform.
 
-The Windows build is intended to provide a supported native Windows executable using the same source tree. As previously mentioned,the supported Windows toolchain is MSYS2 UCRT64 with GCC, CMake, and Ninja. Other Windows build environments, including MSVC, clang-cl and other MinGW distributions, are currently untested. Support for these in the form of PRs would be most welcome.
+## Windows with MSVC
+
+Install Visual Studio 2026 with **Desktop development with C++**, the x64 MSVC toolset, a Windows SDK and the vcpkg component. Install CMake 4.5, Git for Windows and Git LFS.
+
+Open an **x64 Native Tools Command Prompt for VS 2026** in the repository root. Check that `echo %VCPKG_ROOT%` points to the directory containing `vcpkg.exe`. The preset uses its CMake toolchain to install the dependencies listed in `vcpkg.json`.
+
+```bat
+git lfs pull
+cmake --preset msvc
+cmake --build --preset msvc --parallel
+ctest --preset msvc
+build\native\dist\Release\sorcery.exe
+```
+
+The first configure downloads dependencies and compiles FFmpeg, which can take several minutes. The preset uses a separate build tree under `build/native`, so a previous C++26 configuration in `build` does not affect it. If reusing an older native build tree with cached compiler settings, run `cmake --fresh --preset msvc`.
+
+If startup reports `Failed to open audio device`, check the Windows playback device. For a silent smoke test, run `set SDL_AUDIODRIVER=dummy` in the same prompt before starting the game. Run `set SDL_AUDIODRIVER=` to restore automatic audio selection.
+
+Open `build/native/sorcery.slnx` in Visual Studio and select x64 Release. Set `sorcery` as the startup project. Each configuration has its own runtime files and saves alongside the executable. vcpkg stages dependency DLLs during the build.
 
 ---
 
@@ -111,7 +129,7 @@ The native Linux build is developed on Ubuntu 26.04 and should also be suitable 
 
 ## Windows
 
-The supported Windows development environment is:
+The MSYS2 development environment requires the following components.
 
 - Windows 10 or later
 - MSYS2
@@ -120,7 +138,7 @@ The supported Windows development environment is:
 - CMake
 - Ninja
 
-All Windows compilation commands should be run from the **MSYS2 UCRT64 shell**, not from the plain MSYS shell.
+All MSYS2 compilation commands should be run from the **MSYS2 UCRT64 shell**, not from the plain MSYS shell.
 
 The project uses the MinGW-w64 UCRT runtime and produces a native Windows executable.
 
@@ -495,7 +513,7 @@ ldd build/dist/sorcery
 
 ## Windows
 
-Windows builds depend on MinGW/MSYS2 runtime DLLs and DLLs belonging to libraries such as SDL2, FFmpeg, FreeType and GLEW.
+MSYS2 builds depend on MinGW/MSYS2 runtime DLLs and DLLs belonging to libraries such as SDL2, FFmpeg, FreeType and GLEW.
 
 During development, the simplest method is to run Sorcery from the MSYS2 UCRT64 shell.
 
@@ -652,4 +670,4 @@ The build automatically creates the runtime distribution directory and copies th
 
 The CMake project is intended to keep the Linux and Windows build processes as similar as possible. Platform-specific system libraries and runtime handling are selected by CMake, while the same application source is compiled on both platforms.
 
-Linux remains the primary development platform. Windows support is provided through the documented MSYS2 UCRT64 configuration.
+Linux remains the primary development platform. Windows builds can use MSYS2 UCRT64 or the Visual Studio preset.

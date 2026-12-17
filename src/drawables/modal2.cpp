@@ -121,7 +121,7 @@ auto Sorcery::Modal2::display() -> void {
 	const auto *viewport{ImGui::GetMainViewport()};
 	ImGui::SetNextWindowViewport(viewport->ID);
 	ImGui::SetNextWindowPos(viewport->GetCenter(), ImGuiCond_Always, ImVec2{0.5f, 0.5f});
-	ImGui::SetNextWindowSize(ImVec2{width, height});
+	ImGui::SetNextWindowSize(ImVec2(width, height));
 	ImGui::SetNextWindowBgAlpha(1.0f);
 
 	set_StyleVar(ImGuiStyleVar_WindowPadding, ImVec2{0, 0});
@@ -146,8 +146,8 @@ auto Sorcery::Modal2::display() -> void {
 
 		_ctx.ui->draw_frame(
 			p_min, p_max,
-			ImVec4{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, _ctx.animation->fade},
-			ImVec4{_ctx.ui->ui_bg_colour.x, _ctx.ui->ui_bg_colour.y, _ctx.ui->ui_bg_colour.z, _ctx.animation->fade},
+			ImVec4{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, static_cast<float>(_ctx.animation->fade)},
+			ImVec4{_ctx.ui->ui_bg_colour.x, _ctx.ui->ui_bg_colour.y, _ctx.ui->ui_bg_colour.z, static_cast<float>(_ctx.animation->fade)},
 			rounding);
 
 		const auto top{_has_title ? 3 : 1};
@@ -157,10 +157,10 @@ auto Sorcery::Modal2::display() -> void {
 			const auto title{_ctx.get_string(_title_key)};
 			const auto centre_x{(((_width + 4) / 2) - (title.length() / 2)) * _ctx.ui->metrics->grid_sz()};
 
-			_ctx.ui->draw_text(title, ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade},
-							   ImVec2{centre_x, _ctx.ui->metrics->grid_sz()}, _font);
+			_ctx.ui->draw_text(title, ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)},
+							   ImVec2(centre_x, _ctx.ui->metrics->grid_sz()), _font);
 		}
 
-		_ctx.ui->draw_menu(_menu_name, col, ImVec2{1, top}, sz, _font, _items, _data, false, false, false);
+		_ctx.ui->draw_menu(_menu_name, col, ImVec2(1, top), sz, _font, _items, _data, false, false, false);
 	}
 }
