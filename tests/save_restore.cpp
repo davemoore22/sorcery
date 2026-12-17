@@ -16,6 +16,7 @@
 #include <SDL.h> // Use SDL's portable entry point, including SDL_main on Windows.
 #include <filesystem>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <system_error>
@@ -60,6 +61,33 @@ auto snapshot(Game &game) -> std::string {
 		archive(game);
 	}
 	return stream.str();
+}
+
+auto check_party_gold(Context &ctx, Game &game) -> void {
+	game.state->set_party({});
+	game.divvy_party_gold();
+
+	game.characters.clear();
+	for (const auto id : {1u, 2u, 3u})
+		game.characters.try_emplace(id, &ctx);
+	game.state->set_party({3, 1, 2});
+
+	const auto check_split = [&](unsigned int a, unsigned int b, unsigned int c,
+								 unsigned int first, unsigned int second, unsigned int third) {
+		game.characters.at(3).set_gold(a);
+		game.characters.at(1).set_gold(b);
+		game.characters.at(2).set_gold(c);
+		game.divvy_party_gold();
+		require(game.characters.at(3).get_gold() == first && game.characters.at(1).get_gold() == second &&
+					game.characters.at(2).get_gold() == third,
+				"Incorrect gold split in party order");
+	};
+
+	check_split(50, 30, 21, 34, 34, 33);
+	check_split(0, 1, 0, 1, 0, 0);
+	check_split(6, 0, 3, 3, 3, 3);
+	const auto cap{std::numeric_limits<unsigned int>::max()};
+	check_split(cap, cap, cap, cap, cap, cap);
 }
 
 auto check_restoration(Context &ctx, Game &game) -> void {
@@ -141,6 +169,7 @@ int main(int argc, char **argv) {
 		Game game{ctx};
 		ctx.game = &game;
 		check_restoration(ctx, game);
+		check_party_gold(ctx, game);
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';

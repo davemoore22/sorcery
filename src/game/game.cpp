@@ -41,6 +41,7 @@
 #include "types/state.hpp"				 // for State
 #include "types/world/level.hpp"		 // for Level
 #include <algorithm>					 // for find_if, find
+#include <cstdint>
 #include <format>						 // for format
 #include <optional>						 // for optional, operator==
 #include <print>						 // for println
@@ -519,18 +520,17 @@ auto Sorcery::Game::get_party_alignment() const -> Enums::Character::Align {
 auto Sorcery::Game::divvy_party_gold() -> void {
 
 	const auto party{state->get_party_characters()};
-	auto gold{0};
+	if (party.empty())
+		return;
 
-	for (auto idx : party) {
-		auto cur_char{&characters.at(idx)};
-		gold += cur_char->get_gold();
-	}
+	std::uint64_t total{0};
+	for (const auto id : party)
+		total += characters.at(id).get_gold();
 
-	gold = gold / party.size();
-	for (auto idx : party) {
-		auto cur_char{&characters.at(idx)};
-		cur_char->set_gold(gold);
-	}
+	const auto share{static_cast<unsigned int>(total / party.size())};
+	const auto remainder{total % party.size()};
+	for (std::size_t i{0}; i < party.size(); ++i)
+		characters.at(party[i]).set_gold(share + (i < remainder ? 1u : 0u));
 }
 
 auto Sorcery::Game::pool_party_gold(unsigned int char_id) -> void {
