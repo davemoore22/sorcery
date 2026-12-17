@@ -1531,6 +1531,127 @@
 			]
 		},
 		{
+			"name": "combat",
+			"component": [
+				{
+					"name": "main_frame",
+					"type": "frame",
+					"x": "centre",
+					"y": "centre",
+					"w": "50",
+					"h": "30",
+					"string": "",
+					"drawmode": "automatic",
+					"priority": "1",
+					"colour": "0xffffffff",
+					"bg_colour": "0x000000ff",
+					"alpha": "1.0",
+					"data": [
+						{
+							"shadow": "yes",
+							"shadow_x": "2",
+							"shadow_y": "2",
+							"shadow_alpha": "0.35",
+							"shadow_brightness": "0.0"
+						}
+					]
+				},
+				{
+					"name": "monster_frame",
+					"x": "centre",
+					"y": "1",
+					"w": "44",
+					"h": "7",
+					"type": "frame",
+					"priority": "4",
+					"alpha": "255",
+					"bg_colour": "0x000000ff",
+					"drawmode": "automatic",
+					"data": [
+						{
+							"foreground": "yes"
+						}
+					]
+				},
+				{
+					"name": "monster_graphics",
+					"x": "centre",
+					"y": "8",
+					"w": "44",
+					"h": "11",
+					"type": "other",
+					"drawmode": "manual",
+					"data": [
+						{
+							"tile_width": "184",
+							"tile_spacing": "12"
+						}
+					]
+				},
+				{
+					"name": "message_frame",
+					"x": "centre",
+					"y": "20",
+					"w": "44",
+					"h": "4",
+					"type": "frame",
+					"priority": "4",
+					"alpha": "255",
+					"bg_colour": "0x000000ff",
+					"drawmode": "automatic",
+					"data": [
+						{
+							"foreground": "yes"
+						}
+					]
+				},
+				{
+					"name": "party_frame",
+					"x": "centre",
+					"y": "25",
+					"w": "44",
+					"h": "9",
+					"type": "frame",
+					"priority": "4",
+					"alpha": "255",
+					"bg_colour": "0x000000ff",
+					"drawmode": "automatic",
+					"data": [
+						{
+							"foreground": "yes"
+						}
+					]
+				},
+				{
+					"name": "monster_text",
+					"x": "12",
+					"y": "2",
+					"type": "text",
+					"font": "monospace",
+					"colour": "0xffffffff",
+					"drawmode": "manual"
+				},
+				{
+					"name": "message_text",
+					"x": "12",
+					"y": "21",
+					"type": "text",
+					"font": "monospace",
+					"colour": "0xffffffff",
+					"drawmode": "manual"
+				},
+				{
+					"name": "party_text",
+					"x": "12",
+					"y": "26",
+					"type": "text",
+					"font": "monospace",
+					"colour": "0xffffffff",
+					"drawmode": "manual"
+				}
+			]
+		},
+		{
 			"name": "museum",
 			"component": [
 				{

@@ -27,6 +27,7 @@
 #include "core/controller/controller.hpp"	 // for Controller
 #include "core/define.hpp"					 // for WINDOW_LAYER_MENUS, WIN...
 #include "core/enum.hpp"					 // for Screen, CharacterSlot
+#include "core/resources.hpp"				 // for Resources
 #include "display/display.hpp"				 // for Display, DisplayMetrics
 #include "display/render.hpp"				 // for Render
 #include "display/ui/popupmanager.hpp"		 // for PopupManager
@@ -34,27 +35,37 @@
 #include "display/ui/uimetrics.hpp"			 // for UIMetrics
 #include "display/ui/uistyle.hpp"			 // for set_text_dim
 #include "drawables/define.hpp"				 // for RECOVERY_BIRTHDAY, CHOO...
-#include "engine/define.hpp"				 // for CHEST_GFX_ID
-#include "game/game.hpp"					 // for Game
-#include "imgui.h"							 // for ImVec2, ImGuiWindowFlags_
-#include "resources/componentstore.hpp"		 // for ComponentStore
-#include "resources/define.hpp"				 // for EVENTS_TEXTURE
-#include "resources/fontstore.hpp"			 // for FontStore
-#include "types/character/character.hpp"	 // for Character
-#include "types/character/create.hpp"		 // for CharacterCreate
-#include "types/component.hpp"				 // for Component
-#include "types/meta.hpp"					 // for enum_cast
-#include <any>								 // for any_cast, any
-#include <format>							 // for format
-#include <functional>						 // for invoke
-#include <imgui_sugar.hpp>					 // for BooleanGuard, with_Window
-#include <map>								 // for map
-#include <memory>							 // for unique_ptr
-#include <optional>							 // for optional
-#include <string>							 // for basic_string, string
-#include <unordered_map>					 // for unordered_map, operator==
-#include <utility>							 // for pair, to_underlying
-#include <vector>							 // for vector
+#include "engine/combat.hpp"
+#include "engine/define.hpp"			  // for CHEST_GFX_ID
+#include "game/game.hpp"				  // for Game
+#include "imgui.h"						  // for ImVec2, ImGuiWindowFlags_
+#include "resources/componentstore.hpp"	  // for ComponentStore
+#include "resources/define.hpp"			  // for atlas texture names
+#include "resources/fontstore.hpp"		  // for FontStore
+#include "resources/imagestore.hpp"		  // for ImageStore
+#include "resources/monsterstore.hpp"	  // for MonsterStore
+#include "types/character/character.hpp"  // for Character
+#include "types/character/create.hpp"	  // for CharacterCreate
+#include "types/component.hpp"			  // for Component
+#include "types/meta.hpp"				  // for enum_cast
+#include "types/monster/encounter.hpp"	  // for Encounter
+#include "types/monster/monster.hpp"	  // for Monster
+#include "types/monster/monstergroup.hpp" // for MonsterGroup
+#include "types/monster/monstertype.hpp"  // for MonsterType
+#include "types/state.hpp"				  // for State
+#include <algorithm>
+#include <any>			   // for any_cast, any
+#include <format>		   // for format
+#include <functional>	   // for invoke
+#include <imgui_sugar.hpp> // for BooleanGuard, with_Window
+#include <map>			   // for map
+#include <memory>		   // for unique_ptr
+#include <optional>
+#include <ranges>
+#include <string>		 // for basic_string, string
+#include <unordered_map> // for unordered_map, operator==
+#include <utility>		 // for pair, to_underlying
+#include <vector>		 // for vector
 
 namespace Sorcery {
 namespace Enums {
@@ -126,6 +137,10 @@ Sorcery::ScreenRenderer::ScreenRenderer(UI &ui, Context &ctx)
 	_draw_modules_with_string = {
 		{Enums::Screen::LICENSE, &ScreenRenderer::_display_license},
 	};
+
+	_draw_modules_with_combat = {
+		{Enums::Screen::COMBAT, &ScreenRenderer::_display_combat},
+	};
 }
 
 auto Sorcery::ScreenRenderer::display(const Enums::Screen screen, const std::any &payload) -> void {
@@ -141,6 +156,10 @@ auto Sorcery::ScreenRenderer::display(const Enums::Screen screen, const std::any
 	} else if (const auto it{_draw_modules_with_string.find(screen)}; it != _draw_modules_with_string.end()) {
 
 		std::invoke(it->second, this, std::any_cast<const std::string &>(payload));
+
+	} else if (const auto it{_draw_modules_with_combat.find(screen)}; it != _draw_modules_with_combat.end()) {
+
+		std::invoke(it->second, this, *std::any_cast<const CombatView *>(payload));
 	}
 }
 
@@ -369,6 +388,106 @@ auto Sorcery::ScreenRenderer::_display_store() -> void {
 	_draw_store();
 	_ui.draw_party_panel();
 	_ui.popup_manager->display();
+	_ui.draw_debug();
+}
+
+// The combat view stays visible as messages and encounter state evolve.
+// All rows and sprites are rebuilt from the live game/encounter data each frame.
+auto Sorcery::ScreenRenderer::_display_combat(const CombatView &view) -> void {
+
+	// Same dungeon backdrop and wireframe renderer as the chest screen.
+	if (!_ctx.controller->get_monochrome()) {
+		auto background{_ui.components->get("engine_base_ui:background_image")};
+		_ui.draw_tiled_bg_atlas(&background);
+	}
+
+	auto wireframe{_ui.components->get("engine_base_ui:wire_frame_view")};
+	_ui.render->draw(&wireframe);
+
+	// Draw one atlas image per living monster group in a layout-defined area.
+	// Use the artwork indices from MonsterType, NOT the numeric monster ID.
+	if (view.encounter) {
+		const auto area{_ui.components->get("combat:monster_graphics")};
+		const auto scale{_ctx.display->get_display_metrics().scale};
+		const auto area_width{area.w * _ui.metrics->grid_sz()};
+		const auto area_height{area.h * _ui.metrics->grid_sz()};
+		const auto spacing{area.get_float("tile_spacing") * scale};
+
+		std::vector<const MonsterGroup *> living{};
+		for (const auto &group : view.encounter->groups()) {
+			if (std::ranges::any_of(group.monsters(), [](const Monster &monster) {
+					return monster.get_alive();
+				}))
+				living.push_back(&group);
+		}
+
+		if (!living.empty()) {
+			const auto desired{area.get_float("tile_width") * scale};
+			const auto available{(area_width - spacing * static_cast<float>(living.size() - 1)) /
+								 static_cast<float>(living.size())};
+			const auto size{std::max(0.0f, std::min({desired, available, static_cast<float>(area_height)}))};
+			const auto total{size * static_cast<float>(living.size()) +
+							 spacing * static_cast<float>(living.size() - 1)};
+			const auto *viewport{ImGui::GetMainViewport()};
+			const auto left{(viewport->Size.x - area_width) * 0.5f};
+			const auto top{_ui.metrics->grid_y(area.y)};
+			ImVec2 pos{left + (area_width - total) * 0.5f, top + (area_height - size) * 0.5f};
+
+			for (const auto *group : living) {
+				const auto type{_ctx.resources->monsters->get(group->type_id())};
+				const auto known{std::ranges::any_of(group->monsters(), [](const Monster &monster) {
+					return monster.get_alive() && monster.get_known();
+				})};
+				const auto source{known ? KNOWN_CREATURES_TEXTURE : UNKNOWN_CREATURES_TEXTURE};
+				if (_ui.images->show_images && !_ui.images->has_loaded(std::string{source}))
+					_ui.images->load_image(std::string{source});
+
+				_ui.draw_fg_image_with_idx(source, known ? type.get_known_gfx() : type.get_unknown_gfx(), pos,
+										   ImVec2{size, size});
+				pos.x += size + spacing;
+			}
+		}
+	}
+
+	// The three frames always remain in place, independent of combat phase.
+	_ui.draw_components("combat");
+
+	// Monster list: four possible groups, updated from the encounter itself.
+	auto monsters_text{_ui.components->get("combat:monster_text")};
+	if (view.encounter) {
+		auto letter{'A'};
+		for (const auto &group : view.encounter->groups()) {
+			const auto count{std::ranges::count_if(group.monsters(), [](const Monster &monster) {
+				return monster.get_alive();
+			})};
+			const auto type{_ctx.resources->monsters->get(group.type_id())};
+			const auto known{std::ranges::any_of(group.monsters(), [](const Monster &monster) {
+				return monster.get_alive() && monster.get_known();
+			})};
+			const auto name{known ? type.get_known_name_plural() : type.get_unknown_name_plural()};
+			_ui.draw_text(&monsters_text, std::format("{}) {} {}", letter, count, name));
+			++monsters_text.y;
+			++letter;
+		}
+	}
+
+	// The centre panel is either a message or, later, an action/target menu.
+	auto message{_ui.components->get("combat:message_text")};
+	_ui.draw_text(&message, view.message);
+
+	// Read-only party status: no inspection/movement UI during combat.
+	// Reuse the exact string formatting of the existing dungeon party panel.
+	auto party_text{_ui.components->get("combat:party_text")};
+	_ui.draw_text(&party_text, _ctx.get_string("PARTY_PANEL_LEGEND"));
+	++party_text.y;
+	auto position{1u};
+	for (const auto character_id : _ctx.game->state->get_party_characters()) {
+		auto &character{_ctx.game->characters.at(character_id)};
+		_ui.draw_text(&party_text, character.get_party_panel_text(position, _ctx.game->state->get_maporifc()));
+		++party_text.y;
+		++position;
+	}
+
 	_ui.draw_debug();
 }
 

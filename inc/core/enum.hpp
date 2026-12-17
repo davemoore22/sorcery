@@ -59,6 +59,7 @@ enum class Screen {
 	GRAVEYARD,
 	VICTORY,
 	CHEST,
+	COMBAT,
 
 	STAY,
 	CHOOSE,

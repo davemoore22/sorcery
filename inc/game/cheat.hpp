@@ -29,6 +29,7 @@ namespace Sorcery {
 
 class Game;
 struct Context;
+struct CombatOverrides;
 
 class Cheat {
 
@@ -82,6 +83,7 @@ class Cheat {
 		auto generate_friendly_encounter_fights() -> void;
 
 		auto generate_random_encounter() -> void;
+		auto start_debug_combat(const CombatOverrides &overrides) -> void;
 
 		static const Action _actions[];
 };

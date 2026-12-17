@@ -26,17 +26,18 @@
 #include "core/controller/controller.hpp" // for Controller
 #include "core/debug.hpp"				  // for DEBUG_LOG
 #include "core/resources.hpp"			  // for Resources
-#include "game/game.hpp"				  // for Game
-#include "resources/encounterstore.hpp"	  // for EncounterStore
-#include "resources/itemstore.hpp"		  // for ItemStore
-#include "resources/monsterstore.hpp"	  // for MonsterStore
-#include "types/character/character.hpp"  // for Character
-#include "types/character/create.hpp"	  // for CharacterCreate
-#include "types/character/inventory.hpp"  // for Inventory
-#include "types/enum.hpp"				  // for TypeID, TypeID::LONG_SWORD
-#include "types/item/item.hpp"			  // for Item
-#include "types/meta.hpp"				  // for enum_cast
-#include "types/monster/encounter.hpp"	  // for Encounter
+#include "engine/combat.hpp"
+#include "game/game.hpp"				 // for Game
+#include "resources/encounterstore.hpp"	 // for EncounterStore
+#include "resources/itemstore.hpp"		 // for ItemStore
+#include "resources/monsterstore.hpp"	 // for MonsterStore
+#include "types/character/character.hpp" // for Character
+#include "types/character/create.hpp"	 // for CharacterCreate
+#include "types/character/inventory.hpp" // for Inventory
+#include "types/enum.hpp"				 // for TypeID, TypeID::LONG_SWORD
+#include "types/item/item.hpp"			 // for Item
+#include "types/meta.hpp"				 // for enum_cast
+#include "types/monster/encounter.hpp"	 // for Encounter
 #include "types/monster/encountergenerator.hpp"
 #include "types/monster/monster.hpp"
 #include "types/monster/monstergroup.hpp" // for MonsterGroup
@@ -46,7 +47,8 @@
 #include <map>							  // for map
 #include <memory>						  // for unique_ptr
 #include <optional>						  // for optional
-#include <vector>						  // for vector
+#include <utility>
+#include <vector> // for vector
 
 namespace Sorcery {
 
@@ -94,92 +96,6 @@ auto Sorcery::Cheat::actions() const -> std::span<const Action> {
 auto Sorcery::Cheat::execute(const Action &action) -> void {
 
 	std::invoke(action.handler, this);
-}
-
-// Hostile encounter: neither side is surprised.
-auto Sorcery::Cheat::generate_hostile_encounter_no_surprise() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 0);
-	_ctx.controller->set_selected("debug_combat_surprise", 0);
-	_ctx.controller->set_selected("debug_combat_rounds", 2);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Hostile encounter: the party surprises the monsters.
-auto Sorcery::Cheat::generate_hostile_encounter_surprises_foes() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 0);
-	_ctx.controller->set_selected("debug_combat_surprise", 1);
-	_ctx.controller->set_selected("debug_combat_rounds", 2);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-auto Sorcery::Cheat::generate_hostile_encounter_surprised_by_foes() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 0);
-	_ctx.controller->set_selected("debug_combat_surprise", 2);
-	_ctx.controller->set_selected("debug_combat_rounds", 2);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Hostile encounter: force the party to lose.
-auto Sorcery::Cheat::generate_hostile_encounter_party_wipe() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 0);
-	_ctx.controller->set_selected("debug_combat_surprise", 0);
-	_ctx.controller->set_selected("debug_combat_result", 3);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Hostile encounter: force the party to escape.
-auto Sorcery::Cheat::generate_hostile_encounter_escapes() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 0);
-	_ctx.controller->set_selected("debug_combat_surprise", 0);
-	_ctx.controller->set_selected("debug_combat_result", 2);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Hostile encounter: force an abort.
-auto Sorcery::Cheat::generate_hostile_encounter_aborts() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 0);
-	_ctx.controller->set_selected("debug_combat_surprise", 0);
-	_ctx.controller->set_selected("debug_combat_result", 4);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-auto Sorcery::Cheat::generate_friendly_encounter_leaves() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 1);
-	_ctx.controller->set_selected("debug_combat_friendly_decision", 1);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Friendly encounter: the party decides to fight.
-auto Sorcery::Cheat::generate_friendly_encounter_fights() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 1);
-	_ctx.controller->set_selected("debug_combat_friendly_decision", 0);
-	_ctx.controller->set_selected("debug_combat_rounds", 2);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Friendly encounter: force surprise, then fight.
-// The friendly encounter should CANCEL the surprise.
-auto Sorcery::Cheat::generate_friendly_encounter_cancels_surprise() -> void {
-
-	_ctx.controller->set_selected("debug_combat_friendly", 1);
-	_ctx.controller->set_selected("debug_combat_surprise", 2);
-	_ctx.controller->set_selected("debug_combat_friendly_decision", 0);
-	_ctx.controller->set_selected("debug_combat_rounds", 2);
-	_ctx.controller->set_flag("debug_start_combat");
-}
-
-// Completely natural encounter: all checks are rolled normally.
-auto Sorcery::Cheat::generate_random_encounter() -> void {
-
-	_ctx.controller->set_flag("debug_start_combat");
 }
 
 auto Sorcery::Cheat::start_chest_event() -> void {
@@ -428,4 +344,89 @@ auto Sorcery::Cheat::fill_party_unid_items() -> void {
 	}
 
 	_game.save_game();
+}
+
+auto Sorcery::Cheat::start_debug_combat(const CombatOverrides &overrides) -> void {
+
+	// Clear any previous one-shot overrides.
+	for (const auto key : {"debug_combat_friendly", "debug_combat_surprise", "debug_combat_friendly_decision",
+						   "debug_combat_rounds", "debug_combat_result"}) {
+		_ctx.controller->unset_selected(key);
+	}
+
+	if (overrides.friendly.has_value()) {
+		_ctx.controller->set_selected("debug_combat_friendly", *overrides.friendly ? 1 : 0);
+	}
+
+	if (overrides.surprise) {
+		_ctx.controller->set_selected("debug_combat_surprise", std::to_underlying(*overrides.surprise));
+	}
+
+	if (overrides.friendly_decision) {
+		_ctx.controller->set_selected("debug_combat_friendly_decision",
+									  std::to_underlying(*overrides.friendly_decision));
+	}
+
+	if (overrides.placeholder_rounds) {
+		_ctx.controller->set_selected("debug_combat_rounds", static_cast<int>(*overrides.placeholder_rounds));
+	}
+
+	if (overrides.result) {
+		_ctx.controller->set_selected("debug_combat_result", std::to_underlying(*overrides.result));
+	}
+
+	_ctx.controller->set_flag("debug_start_combat");
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_no_surprise() -> void {
+
+	start_debug_combat({.friendly = false, .surprise = SurpriseSide::NONE, .placeholder_rounds = 2u});
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_surprises_foes() -> void {
+
+	start_debug_combat({.friendly = false, .surprise = SurpriseSide::PARTY, .placeholder_rounds = 2u});
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_surprised_by_foes() -> void {
+
+	start_debug_combat({.friendly = false, .surprise = SurpriseSide::MONSTERS, .placeholder_rounds = 2u});
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_party_wipe() -> void {
+
+	start_debug_combat({.friendly = false, .surprise = SurpriseSide::NONE, .result = CombatResult::PARTY_WIPE});
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_escapes() -> void {
+
+	start_debug_combat({.friendly = false, .surprise = SurpriseSide::NONE, .result = CombatResult::ESCAPED});
+}
+
+auto Sorcery::Cheat::generate_hostile_encounter_aborts() -> void {
+
+	start_debug_combat({.friendly = false, .surprise = SurpriseSide::NONE, .result = CombatResult::ABORT});
+}
+
+auto Sorcery::Cheat::generate_friendly_encounter_leaves() -> void {
+
+	start_debug_combat({.friendly = true, .friendly_decision = FriendlyDecision::LEAVE});
+}
+
+auto Sorcery::Cheat::generate_friendly_encounter_fights() -> void {
+
+	start_debug_combat({.friendly = true, .friendly_decision = FriendlyDecision::FIGHT, .placeholder_rounds = 2u});
+}
+
+auto Sorcery::Cheat::generate_friendly_encounter_cancels_surprise() -> void {
+
+	start_debug_combat({.friendly = true,
+						.surprise = SurpriseSide::MONSTERS,
+						.friendly_decision = FriendlyDecision::FIGHT,
+						.placeholder_rounds = 2u});
+}
+
+auto Sorcery::Cheat::generate_random_encounter() -> void {
+
+	start_debug_combat({});
 }

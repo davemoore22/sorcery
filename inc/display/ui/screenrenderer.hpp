@@ -37,6 +37,7 @@ namespace Enums {
 }
 }
 namespace Sorcery { struct Context; }
+namespace Sorcery { struct CombatView; }
 
 namespace Sorcery {
 
@@ -45,6 +46,7 @@ class ScreenRenderer {
 		using DrawFunction = void (ScreenRenderer::*)();
 		using DrawIntFunction = void (ScreenRenderer::*)(int);
 		using DrawStringFunction = void (ScreenRenderer::*)(const std::string &);
+		using DrawCombatFunction = void (ScreenRenderer::*)(const CombatView &);
 
 	public:
 		explicit ScreenRenderer(UI &ui, Context &ctx);
@@ -58,6 +60,7 @@ class ScreenRenderer {
 		std::unordered_map<Enums::Screen, DrawFunction> _draw_modules;
 		std::unordered_map<Enums::Screen, DrawIntFunction> _draw_modules_with_int;
 		std::unordered_map<Enums::Screen, DrawStringFunction> _draw_modules_with_string;
+		std::unordered_map<Enums::Screen, DrawCombatFunction> _draw_modules_with_combat;
 
 		// Private Methods
 		auto _display_atlas() -> void;
@@ -111,6 +114,7 @@ class ScreenRenderer {
 		auto _display_roster() -> void;
 		auto _display_select() -> void;
 		auto _display_chest(const int stage) -> void;
+		auto _display_combat(const CombatView &view) -> void;
 		auto _display_license(const std::string &string) -> void;
 
 		auto _draw_buy() -> void;

@@ -23,19 +23,24 @@
 #include "engine/combat.hpp"
 #include "common/enum.hpp"
 #include "core/context.hpp"
+#include "core/controller/controller.hpp"
 #include "core/debug.hpp"
+#include "core/define.hpp"
+#include "core/enum.hpp"
 #include "core/random.hpp"
 #include "core/resources.hpp"
 #include "display/ui/ui.hpp"
 #include "game/game.hpp"
 #include "resources/monsterstore.hpp"
 #include "types/monster/monstertype.hpp"
+#include <SDL_events.h>
 #include <algorithm>
 #include <chrono>
 #include <format>
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -89,6 +94,7 @@ auto Sorcery::Combat::_roll_surprise() const -> SurpriseSide {
 
 // Pascal FRIENDLY: at least one good-aligned party member is required.
 // Monster class determines the inclusive 50..limit friendliness range.
+// (TODO might need to change this to allow evil to change to good etc.for a mixed party.)
 auto Sorcery::Combat::_roll_friendly(const Encounter &encounter) const -> bool {
 
 	if (_ctx.game->get_party_alignment() != Enums::Character::Align::GOOD || encounter.groups().empty())
@@ -126,8 +132,8 @@ auto Sorcery::Combat::_roll_friendly(const Encounter &encounter) const -> bool {
 	return roll >= 50u && roll <= limit;
 }
 
-// Placeholder phases execute immediately. Their messages are queued for
-// sequential display in the engine once control returns.
+// Placeholder mechanics resolve immediately, but their presentation runs
+// inside a dedicated screen with one message visible at a time.
 auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
 
 	using namespace std::chrono_literals;
@@ -147,8 +153,9 @@ auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
 		DEBUG_LOGF("Combat group: monster type={}, count={}", std::to_underlying(group.type_id()),
 				   group.monsters().size());
 
-	const auto queue = [this](std::string text) -> void {
-		_ctx.ui->queue_transient(std::move(text), 2s, TransientWidth::FIT_TEXT, TransientMode::UNTIL_EXPIRY);
+	std::vector<std::string> messages{};
+	const auto queue = [&messages](std::string text) -> void {
+		messages.emplace_back(std::move(text));
 	};
 
 	auto phase{CombatPhase::ENCOUNTER};
@@ -181,8 +188,7 @@ auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
 			else
 				outcome.friendly = _roll_friendly(request.encounter);
 
-			DEBUG_LOGF("Combat friendly: {} ({})", outcome.friendly,
-					   overrides.friendly ? "forced" : "rolled");
+			DEBUG_LOGF("Combat friendly: {} ({})", outcome.friendly, overrides.friendly ? "forced" : "rolled");
 			phase = outcome.friendly
 						? CombatPhase::FRIENDLY_DECISION
 						: (surprise == SurpriseSide::NONE ? CombatPhase::NORMAL_ROUND : CombatPhase::SURPRISE_ROUND);
@@ -262,11 +268,55 @@ auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
 		}
 	}
 
+	// Do not open a combat screen for an aborted encounter.
+	if (outcome.result == CombatResult::ABORT || messages.empty())
+		return outcome;
+
+	// The encounter belongs to this start() call. The view only borrows it,
+	// and is never kept by UI or ScreenRenderer after this call returns.
+	CombatView view{.encounter = &request.encounter, .message = messages.front()};
+	const auto display = [this, &view] {
+		_ctx.ui->display_screen(Enums::Screen::COMBAT, static_cast<const CombatView *>(&view));
+	};
+
+	_ctx.controller->go_to(Enums::Screen::COMBAT);
+	fade_in(display, QUICK_FADE);
+
+	constexpr auto message_duration{1500ms};
+	auto next_message_at{std::chrono::steady_clock::now() + message_duration};
+	auto message_index{std::size_t{0}};
+
+	while (message_index < messages.size()) {
+
+		SDL_Event event{};
+		while (SDL_PollEvent(&event)) {
+			if (process_event(event, {.quicksave = false, .quickload = false}) == ModuleEvent::ABORT) {
+				outcome.result = CombatResult::ABORT;
+				return outcome;
+			}
+		}
+
+		const auto now{std::chrono::steady_clock::now()};
+		if (now >= next_message_at) {
+			++message_index;
+			if (message_index == messages.size())
+				break;
+
+			view.message = messages[message_index];
+			next_message_at = now + message_duration;
+		}
+
+		display();
+		_ctx.tick();
+	}
+
+	fade_out(display, QUICK_FADE);
+
 	// No hit-point changes, XP or treasure selection until real combat is integrated.
 	return outcome;
 }
 
 auto Sorcery::Combat::stop() -> void {
 
-	// No dedicated combat screen or resources to release yet.
+	_ctx.controller->go_to(Enums::Screen::ENGINE);
 }

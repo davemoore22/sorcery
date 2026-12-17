@@ -27,6 +27,7 @@
 #include "types/monster/monstergroup.hpp"
 #include <cstddef>
 #include <optional>
+#include <string>
 
 namespace Sorcery {
 
@@ -85,6 +86,13 @@ struct CombatOutcome {
 		bool friendly{};
 		SurpriseSide surprise{SurpriseSide::NONE};
 		unsigned int rounds_completed{};
+};
+
+// Read-only data for the combat presentation. The encounter remains owned by
+// Combat::start(), and is never copied by the renderer.
+struct CombatView {
+        const Encounter *encounter{};
+        std::string message{};
 };
 
 // Engine-owned controller for the combat lifecycle.
