@@ -70,6 +70,7 @@ Brief gameplay videos (from an older version) are also available on [YouTube](ht
 
 Alpha #3 changes will include:
 
+- Combat/Encounter Frameworkv
 - Chests/Traps and Treasure Distribution
 - Saved Game Version Checking
 - Proper Gamepad Support
@@ -147,6 +148,7 @@ Implemented functionality includes:
 
 The broader development cycle is focused on implementing **Magic and Combat**, together with **Creatures, Combat and NPCs**. I will release this functionality as soon as feasible. Content for future Alphas include:
 
+- Combat
 - Encounter tables (included in Alpha 3)
 - Fixed combats
 - Treasure tables (included in Alpha 3)

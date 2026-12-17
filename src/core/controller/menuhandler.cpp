@@ -1298,8 +1298,18 @@ auto Sorcery::ControllerMenuHandler::_execute(const MenuAction &action, int data
 		_host.request_back();
 		break;
 	case CUSTOM:
-		if (action.custom_function == POOL_GOLD)
+		switch (action.custom_function) {
+		case POOL_GOLD:
 			_host._game->pool_party_gold(_host.get_character(Enums::CharacterSlot::STORE));
+			break;
+
+		case DIVVY_GOLD:
+			_host._game->divvy_party_gold();
+			break;
+
+		default:
+			break;
+		}
 		break;
 	case SET_SELECTED:
 		_host.set_selected(action.selected_key, action.selected_value);

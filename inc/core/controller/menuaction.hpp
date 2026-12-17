@@ -55,6 +55,7 @@ namespace Enums::MenuAction {
 	enum class Function {
 		NO_FUNCTION,
 		POOL_GOLD,
+		DIVVY_GOLD,
 		CHANGE_CLASS,
 	};
 };

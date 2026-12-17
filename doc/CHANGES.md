@@ -1,5 +1,7 @@
 **Alpha #3 - xxth December 2026**
 
+- Combat Framework/Basic Actions added.
+- In the Tavern Divvy Gold actually works.
 - Chests/Traps and Treasure awards
 - Encounter Table and Seeding implemented.
 - Saved Game Version Checking.
@@ -8,6 +10,7 @@
 - Added --help and --version cli shortcuts.
 - Poison will now affect Party Characters properly.
 - Chest/Trap effects added.
+- [PR #14](https://github.com/davemoore22/sorcery/pull/14): Preserve the remainder when Divvying Gold (thank you to Gamegenic.
 - [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (thank you to J Freeman).
 
 **Alpha #2 - 20th October 2026**

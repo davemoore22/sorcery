@@ -76,7 +76,10 @@ const ActionList TAVERN_ACTIONS{
 	{{.type = GOTOSCREEN, .screen = ADD}},
 	{{.type = GOTOSCREEN, .screen = REMOVE}},
 	{{.type = GOTOSCREEN, .screen = REORDER}},
-	{{.type = OPEN_DIALOG, .popup_component = "global:notice_divvy", .dialog_type = Enums::Layout::DialogType::OK}},
+	{
+		{.type = CUSTOM, .custom_function = DIVVY_GOLD},
+		{.type = OPEN_DIALOG, .popup_component = "global:notice_divvy", .dialog_type = Enums::Layout::DialogType::OK},
+	},
 	{{.type = GOTOSCREEN, .screen = CASTLE}}};
 
 const ActionList TRAINING_ACTIONS{{{.type = GOTOSCREEN, .screen = CREATE}},
