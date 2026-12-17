@@ -26,6 +26,11 @@ namespace Sorcery {
 
 inline constexpr auto MAP_SIZE{20};
 
+// Probability of one random dungeon encounter per movement/turn action.
+// 10/1000 = 1%; 0 disables random encounters; 1000 forces one every eligible turn.
+inline constexpr unsigned int RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND{10u};
+static_assert(RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND <= 1000u);
+
 inline constexpr auto MOVE_NONE{-1};
 inline constexpr auto MOVE_TURN_AROUND{0};
 inline constexpr auto MOVE_TURN_LEFT{1};

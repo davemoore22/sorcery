@@ -77,7 +77,13 @@ class Cheat {
 		auto generate_hostile_encounter_party_wipe() -> void;
 		auto generate_hostile_encounter_aborts() -> void;
 		auto generate_hostile_encounter_escapes() -> void;
+		auto generate_hostile_encounter_escapes_interactive() -> void;
+		auto generate_hostile_encounter_party_wipe_interactive() -> void;
+		auto generate_hostile_encounter_aborts_interactive() -> void;
+		auto generate_hostile_encounter_auto() -> void;
 
+		auto generate_friendly_encounter_choose() -> void;
+		auto generate_friendly_encounter_choose_after_surprise() -> void;
 		auto generate_friendly_encounter_cancels_surprise() -> void;
 		auto generate_friendly_encounter_leaves() -> void;
 		auto generate_friendly_encounter_fights() -> void;

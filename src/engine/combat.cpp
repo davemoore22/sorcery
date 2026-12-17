@@ -154,8 +154,8 @@ auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
                overrides.friendly ? "forced" : "rolled");
 
     const auto round_limit{std::clamp(overrides.placeholder_rounds.value_or(1u), 1u, 20u)};
-    // Existing debug scenarios must remain non-interactive.
-    const auto auto_rounds{overrides.placeholder_rounds.has_value() || overrides.result.has_value()};
+    // Input mode is independent of forced rolls, round counts and outcomes.
+    const auto auto_rounds{overrides.input_mode == CombatInputMode::AUTOMATIC};
     const auto party_ids{_ctx.game->state->get_party_characters()};
 
     enum class Phase {

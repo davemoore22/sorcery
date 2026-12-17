@@ -63,6 +63,13 @@ enum class FriendlyDecision {
 	LEAVE
 };
 
+// Whether placeholder commands are chosen by the player or generated
+// automatically. This is independent of forced encounter properties/results.
+enum class CombatInputMode {
+	INTERACTIVE,
+	AUTOMATIC
+};
+
 // Overrides apply to one encounter only; absent settings use normal rules.
 struct CombatOverrides {
 		std::optional<bool> friendly{};
@@ -70,6 +77,7 @@ struct CombatOverrides {
 		std::optional<FriendlyDecision> friendly_decision{};
 		std::optional<unsigned int> placeholder_rounds{};
 		std::optional<CombatResult> result{};
+		CombatInputMode input_mode{CombatInputMode::INTERACTIVE};
 };
 
 struct CombatRequest {

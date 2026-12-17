@@ -60,6 +60,7 @@
 #include "types/character/inventory.hpp"		// for Inventory
 #include "types/enum.hpp"						// for TypeID, TypeID::BLUE_RIBBON
 #include "types/monster/encountergenerator.hpp" // for EncounterGenerator
+#include "types/monster/monstertype.hpp" // for MonsterType::get_rewards
 #include "types/state.hpp"						// for State
 #include "types/world/explore.hpp"				// for Explore
 #include "types/world/level.hpp"				// for Level
@@ -71,6 +72,7 @@
 #include <format>								// for format
 #include <functional>							// for function
 #include <map>									// for map, operator==
+#include <tuple> // for std::get
 #include <string>								// for basic_string, stoi
 #include <utility>								// for get, pair
 #include <vector>								// for vector
@@ -326,9 +328,17 @@ auto Sorcery::Engine::start(const int mode) -> int {
 						if (outcome.result == CombatResult::ABORT)
 							return _abort();
 
-						// Consume the seeded encounter only when resolved successfully.
+						// The seeded encounter is spent on victory or peaceful departure,
+						// regardless of whether the party opens or leaves the chest.
 						if (outcome.result == CombatResult::VICTORY || outcome.result == CombatResult::PEACEFUL)
 							_ctx.game->state->clear_room_encounter(room_id);
+
+						// Seeded treasure is only offered after VICTORY, not on escape
+						// or a friendly group that leaves in peace. Random fights have no chest.
+						if (outcome.result == CombatResult::VICTORY && outcome.reward_id && !_check_for_wipe()) {
+							if (_start_chest(*outcome.reward_id, outcome.gold_multiplier) == ABORT_GAME)
+								return _abort();
+						}
 
 						// Continue processing the destination tile only if the party survives.
 						if (!_check_for_wipe())
@@ -340,6 +350,24 @@ auto Sorcery::Engine::start(const int mode) -> int {
 							},
 							QUICK_FADE);
 					}
+				} else if (RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND > 0u &&
+						   !_check_for_wipe() && !_ctx.ui->popup_manager->active() &&
+						   !_pending_chute && !_pending_elevator &&
+						   !_ctx.controller->has_flag("want_return_to_town") &&
+						   _ctx.random->get(0u, 999u) < RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND) {
+
+					// One roll per movement/turn input, AFTER pass_turn().
+					// Random victories never create a chest.
+					DEBUG_LOG("Random encounter triggered");
+					const auto outcome{_start_combat(EncounterOrigin::RANDOM)};
+					if (outcome.result == CombatResult::ABORT)
+						return _abort();
+
+					fade_in(
+						[this] {
+							_ctx.ui->display_engine();
+						},
+						QUICK_FADE);
 				}
 			}
 		}
@@ -1467,12 +1495,30 @@ auto Sorcery::Engine::_start_combat(const EncounterOrigin origin, const std::opt
 	if (const auto v{take_selection("debug_combat_rounds")}; v && *v >= 1 && *v <= 20)
 		request.overrides.placeholder_rounds = static_cast<unsigned int>(*v);
 
+	// 0 = choose commands interactively, 1 = automate placeholder rounds.
+	if (const auto v{take_selection("debug_combat_input_mode")}; v && *v >= 0 && *v <= 1)
+		request.overrides.input_mode = static_cast<CombatInputMode>(*v);
+
 	// CombatResult values: victory=0, peaceful=1, escaped=2, party_wipe=3, abort=4.
 	if (const auto v{take_selection("debug_combat_result")}; v && *v >= 0 && *v <= 4)
 		request.overrides.result = static_cast<CombatResult>(*v);
 
-	const auto outcome{_combat->start(std::move(request))};
+	// In Wizardry's data, reward 1 is the ordinary encounter table and reward 2
+	// is the seeded/room treasure table. Only a chest-type reward opens a chest.
+	// Capture this before Combat takes ownership of the encounter.
+	std::optional<unsigned int> seeded_chest{};
+	if (origin == EncounterOrigin::SEEDED_ROOM && !request.encounter.groups().empty()) {
+		const auto monster_type{_ctx.resources->monsters->get(request.encounter.groups().front().type_id())};
+		const auto treasure_id{std::get<1>(monster_type.get_rewards())};
+		if (_ctx.resources->rewards->contains(treasure_id) &&
+			_ctx.resources->rewards->get(treasure_id).has_chest())
+			seeded_chest = treasure_id;
+	}
+
+	auto outcome{_combat->start(std::move(request))};
 	_combat->stop();
+	if (origin == EncounterOrigin::SEEDED_ROOM && outcome.result == CombatResult::VICTORY)
+		outcome.reward_id = seeded_chest;
 	return outcome;
 }
 
