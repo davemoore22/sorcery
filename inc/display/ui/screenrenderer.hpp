@@ -46,7 +46,7 @@ class ScreenRenderer {
 		using DrawFunction = void (ScreenRenderer::*)();
 		using DrawIntFunction = void (ScreenRenderer::*)(int);
 		using DrawStringFunction = void (ScreenRenderer::*)(const std::string &);
-		using DrawCombatFunction = void (ScreenRenderer::*)(const CombatView &);
+		using DrawCombatFunction = void (ScreenRenderer::*)(CombatView &);
 
 	public:
 		explicit ScreenRenderer(UI &ui, Context &ctx);
@@ -114,7 +114,7 @@ class ScreenRenderer {
 		auto _display_roster() -> void;
 		auto _display_select() -> void;
 		auto _display_chest(const int stage) -> void;
-		auto _display_combat(const CombatView &view) -> void;
+		auto _display_combat(CombatView &view) -> void;
 		auto _display_license(const std::string &string) -> void;
 
 		auto _draw_buy() -> void;

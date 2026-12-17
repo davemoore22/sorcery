@@ -159,7 +159,7 @@ auto Sorcery::ScreenRenderer::display(const Enums::Screen screen, const std::any
 
 	} else if (const auto it{_draw_modules_with_combat.find(screen)}; it != _draw_modules_with_combat.end()) {
 
-		std::invoke(it->second, this, *std::any_cast<const CombatView *>(payload));
+		std::invoke(it->second, this, *std::any_cast<CombatView *>(payload));
 	}
 }
 
@@ -393,7 +393,7 @@ auto Sorcery::ScreenRenderer::_display_store() -> void {
 
 // The combat view stays visible as messages and encounter state evolve.
 // All rows and sprites are rebuilt from the live game/encounter data each frame.
-auto Sorcery::ScreenRenderer::_display_combat(const CombatView &view) -> void {
+auto Sorcery::ScreenRenderer::_display_combat(CombatView &view) -> void {
 
 	// Same dungeon backdrop and wireframe renderer as the chest screen.
 	if (!_ctx.controller->get_monochrome()) {
@@ -471,9 +471,37 @@ auto Sorcery::ScreenRenderer::_display_combat(const CombatView &view) -> void {
 		}
 	}
 
-	// The centre panel is either a message or, later, an action/target menu.
+	// The middle panel changes between messages and live player choices.
 	auto message{_ui.components->get("combat:message_text")};
 	_ui.draw_text(&message, view.message);
+
+	if (view.menu != CombatMenu::NONE) {
+		const auto *viewport{ImGui::GetMainViewport()};
+		ImGui::SetNextWindowViewport(viewport->ID);
+		with_Window(WINDOW_LAYER_MENUS, nullptr, ImGuiWindowFlags_NoDecoration) {
+			ImGui::SetCursorPos(ImVec2{_ui.metrics->grid_x(message.x), _ui.metrics->grid_y(message.y + 1)});
+			set_Font(_ui.fonts->get_current_font(message.font).value(), _ui.metrics->font_sz());
+			UIStyle::set_text_bright(_ctx);
+
+			const auto button = [&](const char *label, const CombatChoice choice, const bool same_line) {
+				if (same_line)
+					ImGui::SameLine(0.0f, _ui.metrics->grid_sz() * 0.4f);
+				if (ImGui::SmallButton(label))
+					view.selection = choice;
+			};
+
+			if (view.menu == CombatMenu::FRIENDLY) {
+				button("F)ight", CombatChoice::FIGHT, false);
+				button("L)eave in peace", CombatChoice::LEAVE, true);
+			} else if (view.menu == CombatMenu::ACTION) {
+				button("F)ight", CombatChoice::FIGHT, false);
+				button("P)arry", CombatChoice::PARRY, true);
+				button("S)pell", CombatChoice::SPELL, true);
+				button("I)tem", CombatChoice::ITEM, true);
+				button("R)un", CombatChoice::RUN, true);
+			}
+		}
+	}
 
 	// Read-only party status: no inspection/movement UI during combat.
 	// Reuse the exact string formatting of the existing dungeon party panel.

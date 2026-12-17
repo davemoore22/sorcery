@@ -88,11 +88,29 @@ struct CombatOutcome {
 		unsigned int rounds_completed{};
 };
 
-// Read-only data for the combat presentation. The encounter remains owned by
-// Combat::start(), and is never copied by the renderer.
+// Only these interactions are supported in the first screen-driven milestone.
+enum class CombatMenu {
+    NONE,
+    FRIENDLY,
+    ACTION
+};
+
+enum class CombatChoice {
+    FIGHT,
+    LEAVE,
+    PARRY,
+    SPELL,
+    ITEM,
+    RUN
+};
+
+// The encounter remains owned by Combat::start(). ScreenRenderer only reads
+// the game state and writes an optional UI selection; it never resolves combat.
 struct CombatView {
-        const Encounter *encounter{};
-        std::string message{};
+    const Encounter *encounter{};
+    std::string message{};
+    CombatMenu menu{CombatMenu::NONE};
+    std::optional<CombatChoice> selection{};
 };
 
 // Engine-owned controller for the combat lifecycle.

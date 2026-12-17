@@ -31,6 +31,8 @@
 #include "core/resources.hpp"
 #include "display/ui/ui.hpp"
 #include "game/game.hpp"
+#include "types/character/character.hpp"
+#include "types/state.hpp"
 #include "resources/monsterstore.hpp"
 #include "types/monster/monstertype.hpp"
 #include <SDL_events.h>
@@ -64,21 +66,6 @@ Sorcery::Combat::Combat(Engine *engine, Context *ctx)
 }
 
 Sorcery::Combat::~Combat() = default;
-
-namespace {
-
-enum class CombatPhase {
-	ENCOUNTER,
-	SURPRISE_CHECK,
-	FRIENDLY_CHECK,
-	FRIENDLY_DECISION,
-	SURPRISE_ROUND,
-	NORMAL_ROUND,
-	RESOLVE,
-	COMPLETE
-};
-
-} // namespace
 
 // Pascal INITATTK: roll for party surprise first, then monster surprise.
 auto Sorcery::Combat::_roll_surprise() const -> SurpriseSide {
@@ -132,188 +119,289 @@ auto Sorcery::Combat::_roll_friendly(const Encounter &encounter) const -> bool {
 	return roll >= 50u && roll <= limit;
 }
 
-// Placeholder mechanics resolve immediately, but their presentation runs
-// inside a dedicated screen with one message visible at a time.
+// A single combat screen stays active while each phase is resolved.
+// Attacks/spells/items are still placeholders; no damage or rewards are applied.
 auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
 
-	using namespace std::chrono_literals;
+    using namespace std::chrono_literals;
 
-	CombatOutcome outcome{};
-	if (request.encounter.groups().empty()) {
-		DEBUG_LOG("Combat: no monster groups; aborting encounter");
-		return outcome;
-	}
+    CombatOutcome outcome{};
+    if (request.encounter.groups().empty()) {
+        DEBUG_LOG("Combat: no monster groups; aborting encounter");
+        return outcome;
+    }
 
-	const auto &overrides{request.overrides};
+    const auto &overrides{request.overrides};
+    DEBUG_LOGF("Starting combat: origin={}, groups={}", std::to_underlying(request.origin),
+               request.encounter.groups().size());
 
-	DEBUG_LOGF("Starting combat: origin={}, groups={}", std::to_underlying(request.origin),
-			   request.encounter.groups().size());
+    for (const auto &group : request.encounter.groups())
+        DEBUG_LOGF("Combat group: monster type={}, count={}", std::to_underlying(group.type_id()),
+                   group.monsters().size());
 
-	for (const auto &group : request.encounter.groups())
-		DEBUG_LOGF("Combat group: monster type={}, count={}", std::to_underlying(group.type_id()),
-				   group.monsters().size());
+    // Pascal INITATTK rolls surprise before checking whether monsters are friendly.
+    auto surprise{overrides.surprise.value_or(SurpriseSide::NONE)};
+    if (!overrides.surprise)
+        surprise = _roll_surprise();
 
-	std::vector<std::string> messages{};
-	const auto queue = [&messages](std::string text) -> void {
-		messages.emplace_back(std::move(text));
-	};
+    outcome.friendly = overrides.friendly.value_or(false);
+    if (!overrides.friendly)
+        outcome.friendly = _roll_friendly(request.encounter);
 
-	auto phase{CombatPhase::ENCOUNTER};
-	auto surprise{SurpriseSide::NONE};
-	const auto round_limit{std::clamp(overrides.placeholder_rounds.value_or(1u), 1u, 20u)};
+    DEBUG_LOGF("Combat surprise: {} ({})", std::to_underlying(surprise),
+               overrides.surprise ? "forced" : "rolled");
+    DEBUG_LOGF("Combat friendly: {} ({})", outcome.friendly,
+               overrides.friendly ? "forced" : "rolled");
 
-	while (phase != CombatPhase::COMPLETE) {
+    const auto round_limit{std::clamp(overrides.placeholder_rounds.value_or(1u), 1u, 20u)};
+    // Existing debug scenarios must remain non-interactive.
+    const auto auto_rounds{overrides.placeholder_rounds.has_value() || overrides.result.has_value()};
+    const auto party_ids{_ctx.game->state->get_party_characters()};
 
-		DEBUG_LOGF("Combat phase: {}", std::to_underlying(phase));
+    enum class Phase {
+        ENCOUNTER,
+        FRIENDLY,
+        SURPRISE_ANNOUNCEMENT,
+        SURPRISE_MONSTER_ROUND,
+        SELECT_COMMANDS,
+        ROUND_MESSAGE,
+        FINAL_MESSAGE,
+        COMPLETE
+    };
 
-		switch (phase) {
-		case CombatPhase::ENCOUNTER:
-			queue("An encounter!");
-			phase = CombatPhase::SURPRISE_CHECK;
-			break;
+    auto phase{Phase::ENCOUNTER};
+    auto party_index{std::size_t{0}};
+    auto surprise_round{false};
+    auto commands{std::vector<std::pair<int, CombatChoice>>{}};
+    auto message_deadline{std::chrono::steady_clock::now()};
+    constexpr auto message_duration{1200ms};
 
-		case CombatPhase::SURPRISE_CHECK:
-			// The original rolls surprise before checking for friendliness.
-			surprise = overrides.surprise.value_or(SurpriseSide::NONE);
-			if (!overrides.surprise)
-				surprise = _roll_surprise();
-			DEBUG_LOGF("Combat surprise: {} ({})", std::to_underlying(surprise),
-					   overrides.surprise ? "forced" : "rolled");
-			phase = CombatPhase::FRIENDLY_CHECK;
-			break;
+    CombatView view{.encounter = &request.encounter, .message = "An encounter!"};
 
-		case CombatPhase::FRIENDLY_CHECK:
-			if (overrides.friendly)
-				outcome.friendly = *overrides.friendly;
-			else
-				outcome.friendly = _roll_friendly(request.encounter);
+    const auto announce = [&](std::string message) -> void {
+        view.message = std::move(message);
+        view.menu = CombatMenu::NONE;
+        view.selection.reset();
+        message_deadline = std::chrono::steady_clock::now() + message_duration;
+    };
 
-			DEBUG_LOGF("Combat friendly: {} ({})", outcome.friendly, overrides.friendly ? "forced" : "rolled");
-			phase = outcome.friendly
-						? CombatPhase::FRIENDLY_DECISION
-						: (surprise == SurpriseSide::NONE ? CombatPhase::NORMAL_ROUND : CombatPhase::SURPRISE_ROUND);
-			break;
+    const auto finish = [&](const CombatResult result) -> void {
+        outcome.result = result;
+        phase = Phase::FINAL_MESSAGE;
+        switch (result) {
+        case CombatResult::VICTORY:
+            announce("Combat placeholder: victory!");
+            break;
+        case CombatResult::PEACEFUL:
+            announce("The monsters leave in peace.");
+            break;
+        case CombatResult::ESCAPED:
+            announce("The party escaped.");
+            break;
+        case CombatResult::PARTY_WIPE:
+            announce("Combat placeholder: party defeated!");
+            break;
+        case CombatResult::ABORT:
+            phase = Phase::COMPLETE;
+            break;
+        }
+    };
 
-		case CombatPhase::FRIENDLY_DECISION: {
-			const auto type{_ctx.resources->monsters->get(request.encounter.groups().front().type_id())};
-			queue(std::format("A friendly group of {}!", type.get_known_name_plural()));
+    const auto can_act = [&](const int id) -> bool {
+        using enum Enums::Character::Status;
+        const auto status{_ctx.game->characters.at(id).get_status()};
+        return status == OK || status == AFRAID || status == SILENCED;
+    };
 
-			// Until the interactive F)ight/L)eave menu exists, default to fight.
-			const auto decision{overrides.friendly_decision.value_or(FriendlyDecision::FIGHT)};
-			DEBUG_LOGF("Friendly decision: {} ({})", std::to_underlying(decision),
-					   overrides.friendly_decision ? "forced" : "placeholder FIGHT");
+    // Select one placeholder command for every able party member.
+    const auto select_character = [&]() -> void {
+        while (party_index < party_ids.size() && !can_act(party_ids[party_index]))
+            ++party_index;
 
-			// Pascal FRIENDLY cancels an earlier surprise result.
-			surprise = SurpriseSide::NONE;
-			if (decision == FriendlyDecision::LEAVE) {
-				outcome.result = CombatResult::PEACEFUL;
-				phase = CombatPhase::RESOLVE;
-			} else {
-				phase = CombatPhase::NORMAL_ROUND;
-			}
-			break;
-		}
+        if (party_index < party_ids.size()) {
+            const auto &character{_ctx.game->characters.at(party_ids[party_index])};
+            view.message = std::format("{}: choose an action", character.get_name());
+            view.menu = CombatMenu::ACTION;
+            view.selection.reset();
+        } else {
+            // Combat consequences have not been implemented; commands are recorded
+            // for testing input and turn order, not executed.
+            if (!surprise_round)
+                ++outcome.rounds_completed;
+            phase = Phase::ROUND_MESSAGE;
+            announce(surprise_round
+                ? "Party surprise round (placeholder)"
+                : std::format("Combat round {} (placeholder)",
+                              outcome.rounds_completed));
+            DEBUG_LOGF("Combat: {} selected actions (placeholder)", commands.size());
+        }
+    };
 
-		case CombatPhase::SURPRISE_ROUND:
-			outcome.surprise = surprise;
-			if (surprise == SurpriseSide::PARTY) {
-				queue("You surprised the monsters!");
-				DEBUG_LOG("Surprise round: party actions only (placeholder)");
-			} else {
-				queue("The monsters surprised you!");
-				DEBUG_LOG("Surprise round: monster actions only (placeholder)");
-			}
-			// No damage yet; surprise lasts for exactly the first round.
-			surprise = SurpriseSide::NONE;
-			phase = CombatPhase::NORMAL_ROUND;
-			break;
+    const auto begin_round = [&](const bool is_surprise_round) -> void {
+        surprise_round = is_surprise_round;
+        commands.clear();
+        party_index = 0;
+        if (auto_rounds) {
+            if (!surprise_round)
+                ++outcome.rounds_completed;
+            phase = Phase::ROUND_MESSAGE;
+            announce(surprise_round ? "Party surprise round (placeholder)"
+                                    : std::format("Combat round {} (placeholder)", outcome.rounds_completed));
+        } else {
+            phase = Phase::SELECT_COMMANDS;
+            select_character();
+        }
+    };
 
-		case CombatPhase::NORMAL_ROUND:
-			++outcome.rounds_completed;
-			DEBUG_LOGF("Normal combat round {}: both sides act (placeholder)", outcome.rounds_completed);
-			queue(std::format("Combat round {} (placeholder)", outcome.rounds_completed));
-			phase = outcome.rounds_completed < round_limit ? CombatPhase::NORMAL_ROUND : CombatPhase::RESOLVE;
-			break;
+    const auto begin_normal_round = [&]() -> void {
+        surprise_round = false;
+        begin_round(false);
+    };
 
-		case CombatPhase::RESOLVE:
-			if (outcome.result == CombatResult::PEACEFUL) {
-				queue("The monsters leave in peace.");
-			} else {
-				outcome.result = overrides.result.value_or(CombatResult::VICTORY);
-				DEBUG_LOGF("Combat result: {} ({})", std::to_underlying(outcome.result),
-						   overrides.result ? "forced" : "placeholder victory");
+    const auto continue_to_rounds = [&]() -> void {
+        if (surprise != SurpriseSide::NONE) {
+            outcome.surprise = surprise;
+            phase = Phase::SURPRISE_ANNOUNCEMENT;
+            announce(surprise == SurpriseSide::PARTY
+                         ? "You surprised the monsters!"
+                         : "The monsters surprised you!");
+        } else {
+            begin_normal_round();
+        }
+    };
 
-				switch (outcome.result) {
-				case CombatResult::VICTORY:
-					queue("Combat placeholder: victory!");
-					break;
-				case CombatResult::PEACEFUL:
-					queue("The monsters leave in peace.");
-					break;
-				case CombatResult::ESCAPED:
-					queue("The party escaped.");
-					break;
-				case CombatResult::PARTY_WIPE:
-					queue("Combat placeholder: party defeated!");
-					break;
-				case CombatResult::ABORT:
-					break;
-				}
-			}
-			phase = CombatPhase::COMPLETE;
-			break;
+    const auto friendly_decision = [&](const FriendlyDecision decision) -> void {
+        // Pascal FRIENDLY cancels surprise even if it was rolled already.
+        surprise = SurpriseSide::NONE;
+        outcome.surprise = SurpriseSide::NONE;
+        DEBUG_LOGF("Friendly decision: {}", std::to_underlying(decision));
+        if (decision == FriendlyDecision::LEAVE)
+            finish(CombatResult::PEACEFUL);
+        else
+            begin_normal_round();
+    };
 
-		case CombatPhase::COMPLETE:
-			break;
-		}
-	}
+    const auto display = [this, &view] {
+        _ctx.ui->display_screen(Enums::Screen::COMBAT, &view);
+    };
 
-	// Do not open a combat screen for an aborted encounter.
-	if (outcome.result == CombatResult::ABORT || messages.empty())
-		return outcome;
+    _ctx.controller->go_to(Enums::Screen::COMBAT);
+    fade_in(display, QUICK_FADE);
+    message_deadline = std::chrono::steady_clock::now() + message_duration;
 
-	// The encounter belongs to this start() call. The view only borrows it,
-	// and is never kept by UI or ScreenRenderer after this call returns.
-	CombatView view{.encounter = &request.encounter, .message = messages.front()};
-	const auto display = [this, &view] {
-		_ctx.ui->display_screen(Enums::Screen::COMBAT, static_cast<const CombatView *>(&view));
-	};
+    while (phase != Phase::COMPLETE) {
+        SDL_Event event{};
+        while (SDL_PollEvent(&event)) {
+            const auto processed{process_event(event, {.quicksave = false, .quickload = false})};
+            if (processed == ModuleEvent::ABORT) {
+                outcome.result = CombatResult::ABORT;
+                return outcome;
+            }
+            if (processed == ModuleEvent::CONSUMED || processed == ModuleEvent::QUICKLOAD)
+                continue;
 
-	_ctx.controller->go_to(Enums::Screen::COMBAT);
-	fade_in(display, QUICK_FADE);
+            // SDL keyboard shortcuts and ImGui buttons feed the SAME choice slot.
+            if (event.type != SDL_KEYDOWN || event.key.repeat || view.menu == CombatMenu::NONE)
+                continue;
 
-	constexpr auto message_duration{1500ms};
-	auto next_message_at{std::chrono::steady_clock::now() + message_duration};
-	auto message_index{std::size_t{0}};
+            const auto key{event.key.keysym.sym};
+            if (view.menu == CombatMenu::FRIENDLY) {
+                if (key == SDLK_f) view.selection = CombatChoice::FIGHT;
+                if (key == SDLK_l) view.selection = CombatChoice::LEAVE;
+            } else if (view.menu == CombatMenu::ACTION) {
+                if (key == SDLK_f) view.selection = CombatChoice::FIGHT;
+                if (key == SDLK_p) view.selection = CombatChoice::PARRY;
+                if (key == SDLK_s) view.selection = CombatChoice::SPELL;
+                if (key == SDLK_i) view.selection = CombatChoice::ITEM;
+                if (key == SDLK_r) view.selection = CombatChoice::RUN;
+            }
+        }
 
-	while (message_index < messages.size()) {
+        if (view.selection) {
+            const auto choice{*std::exchange(view.selection, std::nullopt)};
+            if (phase == Phase::FRIENDLY && view.menu == CombatMenu::FRIENDLY) {
+                friendly_decision(choice == CombatChoice::LEAVE ? FriendlyDecision::LEAVE
+                                                               : FriendlyDecision::FIGHT);
+            } else if (phase == Phase::SELECT_COMMANDS && view.menu == CombatMenu::ACTION) {
+                if (choice == CombatChoice::RUN) {
+                    // Temporary: successful escape until Wizardry's odds are integrated.
+                    finish(CombatResult::ESCAPED);
+                } else {
+                    commands.emplace_back(party_ids[party_index], choice);
+                    DEBUG_LOGF("Combat: character {} chose action {}", party_ids[party_index],
+                               std::to_underlying(choice));
+                    ++party_index;
+                    select_character();
+                }
+            }
+        }
 
-		SDL_Event event{};
-		while (SDL_PollEvent(&event)) {
-			if (process_event(event, {.quicksave = false, .quickload = false}) == ModuleEvent::ABORT) {
-				outcome.result = CombatResult::ABORT;
-				return outcome;
-			}
-		}
+        const auto now{std::chrono::steady_clock::now()};
+        if (view.menu == CombatMenu::NONE && now >= message_deadline) {
+            switch (phase) {
+            case Phase::ENCOUNTER:
+                if (outcome.friendly) {
+                    phase = Phase::FRIENDLY;
+                    const auto type{_ctx.resources->monsters->get(request.encounter.groups().front().type_id())};
+                    announce(std::format("A friendly group of {}!", type.get_known_name_plural()));
+                } else {
+                    continue_to_rounds();
+                }
+                break;
 
-		const auto now{std::chrono::steady_clock::now()};
-		if (now >= next_message_at) {
-			++message_index;
-			if (message_index == messages.size())
-				break;
+            case Phase::FRIENDLY:
+                if (overrides.friendly_decision) {
+                    friendly_decision(*overrides.friendly_decision);
+                } else {
+                    view.message = "The monsters are friendly. Fight or leave in peace?";
+                    view.menu = CombatMenu::FRIENDLY;
+                }
+                break;
 
-			view.message = messages[message_index];
-			next_message_at = now + message_duration;
-		}
+            case Phase::SURPRISE_ANNOUNCEMENT:
+                if (surprise == SurpriseSide::MONSTERS) {
+                    phase = Phase::SURPRISE_MONSTER_ROUND;
+                    announce("Monsters act (placeholder)");
+                } else {
+                    begin_round(true);
+                }
+                break;
 
-		display();
-		_ctx.tick();
-	}
+            case Phase::SURPRISE_MONSTER_ROUND:
+                begin_normal_round();
+                break;
 
-	fade_out(display, QUICK_FADE);
+            case Phase::ROUND_MESSAGE:
+                if (surprise_round) {
+                    begin_normal_round();
+                } else if (outcome.rounds_completed < round_limit) {
+                    begin_normal_round();
+                } else {
+                    finish(overrides.result.value_or(CombatResult::VICTORY));
+                }
+                break;
 
-	// No hit-point changes, XP or treasure selection until real combat is integrated.
-	return outcome;
+            case Phase::FINAL_MESSAGE:
+                phase = Phase::COMPLETE;
+                break;
+
+            case Phase::SELECT_COMMANDS:
+            case Phase::COMPLETE:
+                break;
+            }
+        }
+
+        if (phase != Phase::COMPLETE) {
+            display();
+            _ctx.tick();
+        }
+    }
+
+    if (outcome.result != CombatResult::ABORT)
+        fade_out(display, QUICK_FADE);
+
+    // Still no damage, XP or treasure until real combat rounds are integrated.
+    return outcome;
 }
 
 auto Sorcery::Combat::stop() -> void {
