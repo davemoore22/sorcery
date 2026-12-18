@@ -21,6 +21,7 @@
 // the resulting work.
 
 #include "types/dice.hpp"
+#include <cstdint>
 #include <format> // for format
 #include <random> // for uniform_int_distribution, random_device
 #include <regex>  // for regex, regex_search, smatch
@@ -74,16 +75,20 @@ Sorcery::Dice::Dice(const unsigned int num_, const unsigned int dice_, const int
 
 auto Sorcery::Dice::roll() const -> int {
 
-	if (dice > 0) {
-		auto dist{std::uniform_int_distribution<unsigned int>(1, dice)};
-		return num * dist(_random) + mod;
-	} else
+	if (dice == 0)
 		return 0;
+
+	std::uniform_int_distribution<unsigned int> face{1, dice};
+	std::int64_t total{mod};
+	for (auto i{0u}; i < num; ++i)
+		total += face(_random);
+
+	return static_cast<int>(total);
 }
 
 auto Sorcery::Dice::roll_min() const -> int {
 
-	return dice + mod;
+	return dice == 0 ? 0 : static_cast<int>(std::int64_t{num} + mod);
 }
 
 auto Sorcery::Dice::roll_max() const -> int {

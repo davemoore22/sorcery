@@ -1,3 +1,7 @@
+add_executable(sorcery_dice_tests dice.cpp ../src/types/dice.cpp)
+target_include_directories(sorcery_dice_tests PRIVATE ../inc)
+add_test(NAME independent_dice_rolls COMMAND sorcery_dice_tests)
+
 add_executable(sorcery_enum_tests enum_roundtrip.cpp ../src/types/meta.cpp)
 target_include_directories(sorcery_enum_tests PRIVATE ../inc)
 if(SORCERY_PORTABLE_ENUMS)
