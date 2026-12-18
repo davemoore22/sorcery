@@ -29,9 +29,12 @@
 #include "core/debug.hpp"
 #include "core/enum.hpp" // for CharacterSlot, Screen
 #include "core/random.hpp"
+#include "core/resources.hpp"
 #include "display/ui/popupmanager.hpp"	 // for PopupManager
 #include "display/ui/ui.hpp"			 // for UI, TransientMode, Trans...
 #include "game/game.hpp"				 // for Game
+#include "magic/enum.hpp"
+#include "resources/spellstore.hpp"
 #include "types/character/character.hpp" // for Character
 #include "types/character/magic.hpp"	 // for ConstCharacterMagic
 #include "types/state.hpp"				 // for State
@@ -278,17 +281,12 @@ auto Sorcery::Chest::_cast_calfo(const int character_id) -> void {
 
 	using namespace std::chrono_literals;
 
-	const auto &character{_ctx.game->characters.at(character_id)};
-
-	// Still validate here even though the menu should prevent
-	// an invalid character being selected.
-	if (character.magic().get_calfo_uses_left() == 0) {
+	auto &character{_ctx.game->characters.at(character_id)};
+	const auto spell{_ctx.resources->spells->get(Enums::Magic::SpellID::CALFO)};
+	if (!character.magic().spend_spell_point(spell.type, spell.level)) {
 		_state.state = Enums::Chests::State::MENU;
 		return;
 	}
-
-	// Consume one level-2 priest spell slot.
-	// (TODO: we need a mutable character for this!)
 
 	const auto roll{_ctx.get_random(Enums::System::Random::D100) - 1};
 
