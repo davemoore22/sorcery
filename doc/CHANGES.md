@@ -10,8 +10,9 @@
 - Added --help and --version cli shortcuts.
 - Poison will now affect Party Characters properly.
 - Chest/Trap effects added.
-- [PR #14](https://github.com/davemoore22/sorcery/pull/14): Preserve the remainder when Divvying Gold (thank you to Gamegenic.
-- [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (thank you to J Freeman).
+- [PR #17](https://github.com/davemoore22/sorcery/pull/17): Fix for Independent Die Rolling (thank you to jmf-pobox!)
+- [PR #14](https://github.com/davemoore22/sorcery/pull/14): Preserve the remainder when Divvying Gold (thank you to gamegenic!)
+- [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (thank you to jmf-pobox!)
 
 **Alpha #2 - 20th October 2026**
 

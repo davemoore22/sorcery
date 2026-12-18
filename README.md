@@ -77,7 +77,7 @@ Alpha #3 changes will include:
 - Added Debug/Profile Console
 - Console Profile/Debug Window
 - Added --help and --version cli shortcuts
-- Improved Town Navigation
+- Lots of bug fixes and correcting errors and omissions (thanks to jmf-pobox!)
 
 Check the full changelog in [`doc/CHANGES.md`](doc/CHANGES.md)
 
