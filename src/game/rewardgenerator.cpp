@@ -46,7 +46,6 @@ Sorcery::RewardGenerator::RewardGenerator(Random &random, const RewardStore &rew
 	: _random{random},
 	  _rewards{rewards} {}
 
-// Roll gold with the injected random source and a wide accumulator.
 auto Sorcery::RewardGenerator::_roll_dice(const Dice &dice) -> std::uint64_t {
 
 	std::int64_t total{dice.mod};
