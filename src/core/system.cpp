@@ -40,7 +40,7 @@
 /// @brief
 /// @param argc
 /// @param argv
-Sorcery::System::System(int argc __attribute__((unused)), char **argv __attribute__((unused))) {
+Sorcery::System::System([[maybe_unused]] int argc, [[maybe_unused]] char **argv) {
 
 	// Initialise SDL Audio first as it's a dependency of AudioPlayer, but we
 	// initialise the video subsystem in Display as it's not needed until then

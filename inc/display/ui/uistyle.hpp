@@ -35,35 +35,35 @@ namespace UIStyle {
 
 	// RAII shortcuts for Imgui Styles
 	inline void set_faded(Context &ctx) {
-		const float a{ctx.animation->fade};
+		const float a{static_cast<float>(ctx.animation->fade)};
 		set_StyleColor(ImGuiCol_Text, ImVec4{1.0f, 1.0f, 1.0f, a});
 		set_StyleColor(ImGuiCol_Button, ImVec4{0.0f, 0.0f, 0.0f, a});
 	}
 
 	inline void set_faded_with_disabled(Context &ctx) {
-		const float a{ctx.animation->fade};
+		const float a{static_cast<float>(ctx.animation->fade)};
 		set_StyleColor(ImGuiCol_Text, ImVec4{1.0f, 1.0f, 1.0f, a});
 		set_StyleColor(ImGuiCol_TextDisabled, ImVec4{0.5f, 0.5f, 0.5f, a});
 		set_StyleColor(ImGuiCol_Button, ImVec4{0.0f, 0.0f, 0.0f, a});
 	}
 
 	inline void set_text_bright(Context &ctx) {
-		const float a{ctx.animation->fade};
+		const float a{static_cast<float>(ctx.animation->fade)};
 		set_StyleColor(ImGuiCol_Text, ImVec4{1.0f, 1.0f, 1.0f, a});
 	}
 
 	inline void set_text_dark(Context &ctx) {
-		const float a{ctx.animation->fade};
+		const float a{static_cast<float>(ctx.animation->fade)};
 		set_StyleColor(ImGuiCol_Text, ImVec4{0.5f, 0.5f, 0.5f, a});
 	}
 
 	inline void set_text_dim(Context &ctx) {
-		const float a{ctx.animation->fade};
+		const float a{static_cast<float>(ctx.animation->fade)};
 		set_StyleColor(ImGuiCol_Text, ImVec4{0.8f, 0.8f, 0.8f, a});
 	}
 
 	inline void set_tab_black(Context &ctx) {
-		const float a{ctx.animation->fade};
+		const float a{static_cast<float>(ctx.animation->fade)};
 		set_StyleColor(ImGuiCol_Tab, ImVec4{0.0f, 0.0f, 0.0f, a});
 	}
 

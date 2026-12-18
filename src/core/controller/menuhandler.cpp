@@ -499,7 +499,7 @@ auto Sorcery::ControllerMenuHandler::handle_dynamic(std::string_view component, 
 
 		const Magic::CastRequest request{.spell = *spell_id,
 										 .context = Enums::Magic::CastContext::FIELD,
-										 .caster_id = _host.get_character(Enums::CharacterSlot::INSPECT)};
+										 .caster_id = static_cast<unsigned int>(_host.get_character(Enums::CharacterSlot::INSPECT))};
 		const auto plan{_host._game->spellcasting().begin(request)};
 
 		switch (plan.requirement) {

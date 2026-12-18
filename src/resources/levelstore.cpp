@@ -113,7 +113,8 @@ auto Sorcery::LevelStore::_load(const std::filesystem::path filename) -> bool {
 			auto notes{layer["notes"]};
 
 			// TODO: get rid of GC format maps eventually and rely upon our own
-			Level level{Enums::Map::Type::MAZE, dungeon, depth, Coordinate{x_origin, y_origin}, Size{width, height}};
+			Level level{Enums::Map::Type::MAZE, dungeon, depth, Coordinate{x_origin, y_origin},
+						Size{static_cast<unsigned int>(width), static_cast<unsigned int>(height)}};
 
 			level.load(rows, notes);
 

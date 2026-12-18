@@ -120,7 +120,7 @@ auto Sorcery::Render::_set_texture_coordinates(TileView &tileview) -> void {
 // above, not here
 auto Sorcery::Render::_set_vertex_array(VertexArray &array, ImVec2 p1, ImVec2 p2, ImVec2 p3, ImVec2 p4) -> void {
 
-	ImVec4 colour{1.0f, 1.0f, 1.0f, _ctx.animation->fade};
+	ImVec4 colour{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
 
 	// As we resized up the view, we resize it here too
 	auto scale{4};
@@ -139,7 +139,7 @@ auto Sorcery::Render::_set_vertex_array(VertexArray &array, ImVec2 p1, ImVec2 p2
 auto Sorcery::Render::_set_vertex_array(VertexArray &array, ImVec2 p1, ImVec2 p2, ImVec2 p3, ImVec2 p4,
 										const ImVec4 colour) -> void {
 
-	auto col{_monochrome ? ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade} : colour};
+	auto col{_monochrome ? ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)} : colour};
 
 	// As we resized up the view, we resize it here too
 	auto scale{4};
@@ -163,12 +163,12 @@ auto Sorcery::Render::_load_tile_views() -> void {
 		}
 	}
 
-	ImVec4 monochrome_colour{1.0f, 1.0f, 1.0f, _ctx.animation->fade};
-	ImVec4 floor_colour{0.33f, 1.0f, 1.0f, _ctx.animation->fade};
-	ImVec4 ceiling_colour{1.0f, 0.33f, 0.33f, _ctx.animation->fade};
-	ImVec4 stairs_colour{1.0f, 0.33f, 0.33f, _ctx.animation->fade};
-	ImVec4 elevator_colour{1.0f, 0.33f, 0.33f, _ctx.animation->fade};
-	ImVec4 darkness_colour{0.33f, 1.0f, 1.0f, _ctx.animation->fade};
+	ImVec4 monochrome_colour{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
+	ImVec4 floor_colour{0.33f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
+	ImVec4 ceiling_colour{1.0f, 0.33f, 0.33f, static_cast<float>(_ctx.animation->fade)};
+	ImVec4 stairs_colour{1.0f, 0.33f, 0.33f, static_cast<float>(_ctx.animation->fade)};
+	ImVec4 elevator_colour{1.0f, 0.33f, 0.33f, static_cast<float>(_ctx.animation->fade)};
+	ImVec4 darkness_colour{0.33f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)};
 
 	//  FLOORS/CEILINGS				SIDE DARKNESS			SIDE DOORS
 	//	FRONT DARKNESS				SIDE WALLS				FRONT DOORS z =

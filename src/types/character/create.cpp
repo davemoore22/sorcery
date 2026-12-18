@@ -1373,11 +1373,8 @@ auto Sorcery::CharacterCreate::_calculate_sp(Enums::Magic::SpellType spell_type,
 
 	// https://datadrivengamer.blogspot.com/2019/08/the-not-so-basic-mechanics-of-wizardry.html
 	for (auto spell_level = 1; spell_level <= 7; spell_level++) {
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wnarrowing"
-		int spell_count{_m_character->_abilities[Enums::Character::Ability::CURRENT_LEVEL] - level_mod + level_offset -
-						(level_offset * spell_level)};
-#pragma GCC diagnostic pop
+		int spell_count{static_cast<int>(_m_character->_abilities[Enums::Character::Ability::CURRENT_LEVEL] -
+										 level_mod + level_offset - (level_offset * spell_level))};
 		spell_count = std::max(0, std::min(spell_count, 9));
 		(*spells)[spell_level] = spell_count;
 	}

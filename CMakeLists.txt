@@ -52,7 +52,6 @@ set(THREADS_PREFER_PTHREAD_FLAG TRUE)
 find_package(Threads REQUIRED)
 find_package(SDL2 REQUIRED)
 find_package(OpenGL REQUIRED)
-find_package(PkgConfig REQUIRED)
 find_package(Freetype REQUIRED)
 find_package(glm REQUIRED)
 find_package(GLEW REQUIRED)
@@ -63,16 +62,30 @@ add_definitions(-DZEP_USE_SDL)
 add_definitions(-DZEP_FEATURE_CPP_FILE_SYSTEM)
 add_definitions(-DZEP_SINGLE_HEADER=1)
 
-# ffmpeg
-pkg_check_modules(LIBAV REQUIRED IMPORTED_TARGET
-	libavdevice
-	libavfilter
-	libavformat
-	libavcodec
-	libswresample
-	libswscale
-	libavutil
-)
+if(MSVC)
+    # vcpkg supplies imported SDL targets. The executable also needs SDL_main.
+    set(SDL2_LIBRARIES SDL2::SDL2)
+    add_compile_options(/utf-8 /bigobj /Zc:__cplusplus)
+    add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+
+    find_package(FFMPEG REQUIRED)
+    add_library(sorcery_ffmpeg INTERFACE)
+    target_include_directories(sorcery_ffmpeg INTERFACE ${FFMPEG_INCLUDE_DIRS})
+    target_link_directories(sorcery_ffmpeg INTERFACE ${FFMPEG_LIBRARY_DIRS})
+    target_link_libraries(sorcery_ffmpeg INTERFACE ${FFMPEG_LIBRARIES})
+else()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LIBAV REQUIRED IMPORTED_TARGET
+        libavdevice
+        libavfilter
+        libavformat
+        libavcodec
+        libswresample
+        libswscale
+        libavutil
+    )
+    add_library(sorcery_ffmpeg ALIAS PkgConfig::LIBAV)
+endif()
 
 # Imgui Library
 add_library(dear_imgui EXCLUDE_FROM_ALL)
@@ -109,7 +122,7 @@ target_link_libraries(dear_imgui PUBLIC
 )
 
 target_compile_options(dear_imgui PRIVATE
-	-Wno-switch-default
+	$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-switch-default>
 	$<$<CXX_COMPILER_ID:GNU>:-Wno-suggest-attribute=format>
 )
 
@@ -137,7 +150,7 @@ target_link_libraries(dear_imgui_toggle
 )
 
 target_compile_options(dear_imgui_toggle PRIVATE
-    -Wno-switch-default
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wno-switch-default>
     $<$<CXX_COMPILER_ID:GNU>:-Wno-suggest-attribute=format>
 )
 
@@ -153,7 +166,7 @@ target_link_libraries(sorcery_options INTERFACE
 
 # Global Compile Options
 add_library(sorcery_warnings INTERFACE)
-target_compile_options(sorcery_warnings INTERFACE
+set(SORCERY_WARNINGS
 	-Wall
 	-Wextra
 	-Wpedantic
@@ -161,6 +174,9 @@ target_compile_options(sorcery_warnings INTERFACE
 	-Wno-unused-parameter
 	-Wno-switch
 )
+if(NOT MSVC)
+    target_compile_options(sorcery_warnings INTERFACE ${SORCERY_WARNINGS})
+endif()
 
 # Platform libraries
 if(WIN32)
@@ -255,7 +271,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 # Compiler Options
-target_compile_options(${PROJECT_NAME} PRIVATE
+set(SORCERY_EXE_OPTIONS
 	-Wall
 	-Wextra
 	-Wpedantic
@@ -276,6 +292,9 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 	-fdiagnostics-color=always
 	-Wno-narrowing
 	-g)
+if(NOT MSVC)
+    target_compile_options(${PROJECT_NAME} PRIVATE ${SORCERY_EXE_OPTIONS})
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(${PROJECT_NAME} PROPERTIES
@@ -378,10 +397,11 @@ endif()
 
 # Link Libraries
 target_link_libraries(${PROJECT_NAME} PRIVATE
+	$<$<CXX_COMPILER_ID:MSVC>:SDL2::SDL2main>
 	${SDL2_LIBRARIES}
 	${OPENGL_LIBRARIES}
 	Freetype::Freetype
-	PkgConfig::LIBAV
+	sorcery_ffmpeg
 	Threads::Threads
 	${CMAKE_DL_LIBS}
 	$<$<CXX_COMPILER_ID:GNU>:stdc++fs>
@@ -410,9 +430,13 @@ MESSAGE("Creating and Populating Post-Build Directories")
 
 # Post Build Copying
 set(SORCERY_DIST_DIR "${CMAKE_BINARY_DIR}/dist")
+if(MSVC)
+    set(SORCERY_DIST_DIR "$<TARGET_FILE_DIR:${PROJECT_NAME}>")
+endif()
 
 
-if(WIN32)
+# vcpkg deploys the MSVC runtime dependencies beside each executable.
+if(WIN32 AND NOT MSVC)
 	get_filename_component(
 		SORCERY_RUNTIME_DIR
 		"${CMAKE_CXX_COMPILER}"

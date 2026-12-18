@@ -250,7 +250,7 @@ auto Sorcery::ControllerInputHandler::quick_inspect(const SDL_Event &event) cons
 	if (position == -1)
 		return -1;
 
-	const int party_count{_host._game->state->get_party_size()};
+	const auto party_count{static_cast<int>(_host._game->state->get_party_size())};
 
 	if (position > party_count)
 		return -1;

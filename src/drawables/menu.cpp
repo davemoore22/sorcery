@@ -43,7 +43,7 @@ Sorcery::Menu::Menu(Context &ctx, Component *component, Game *game)
 	  _game{game} {
 
 	_name = _component->name;
-	_pos = ImVec2{_component->x, _component->y};
+	_pos = ImVec2(_component->x, _component->y);
 	_width = _component->get_int("width");
 	_height = _component->get_int("height");
 	_colour = _component->colour;

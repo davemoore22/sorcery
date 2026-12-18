@@ -38,7 +38,7 @@ Sorcery::Frame::Frame(Context &ctx, Component *component)
 	: _ctx{ctx},
 	  _component{component} {
 
-	_pos = ImVec2{_component->x, _component->y};
+	_pos = ImVec2(_component->x, _component->y);
 	_size = Size{_component->w, _component->h};
 	_colour = _component->colour;
 	_bg_colour = _component->background;
@@ -139,18 +139,18 @@ auto Sorcery::Frame::_draw(const bool foreground) -> void {
 
 	const ImVec2 local_shadow_max{local_max.x + (_shadow ? _shadow->offset.x : 0.0f),
 								  local_max.y + (_shadow ? _shadow->offset.y : 0.0f)};
-	const ImVec4 frame_colour{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, _ctx.animation->fade};
+	const ImVec4 frame_colour{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, static_cast<float>(_ctx.animation->fade)};
 	const ImVec4 bg_colour{
 		_component->background == 0xff000000 || _ctx.controller->get_monochrome()
 			? ImVec4{0.0f, 0.0f, 0.0f, 1.0f}
-			: ImVec4{_ctx.ui->ui_bg_colour.x, _ctx.ui->ui_bg_colour.y, _ctx.ui->ui_bg_colour.z, _ctx.animation->fade}};
+			: ImVec4{_ctx.ui->ui_bg_colour.x, _ctx.ui->ui_bg_colour.y, _ctx.ui->ui_bg_colour.z, static_cast<float>(_ctx.animation->fade)}};
 
 	const auto shadow_colour{std::invoke([&] {
 		if (!_shadow)
 			return ImVec4{0.0f, 0.0f, 0.0f, 0.0f};
 
 		return ImVec4{_shadow->brightness, _shadow->brightness, _shadow->brightness,
-					  _shadow->alpha * _ctx.animation->fade};
+					  static_cast<float>(_shadow->alpha * _ctx.animation->fade)};
 	})};
 
 	with_Window(background_layer, nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs) {
@@ -210,7 +210,7 @@ auto Sorcery::Frame::_draw(const bool foreground) -> void {
 			const auto one_cell{_ctx.ui->metrics->grid_delta(1.0f, 1.0f)};
 			const auto title_height{_ctx.ui->metrics->grid_delta(0.0f, 3.0f).y};
 			const auto title_sz{
-				Size{ImGui::CalcTextSize(title_txt.c_str()).x + (_ctx.ui->metrics->font_sz() * 2), title_height}};
+				Size(ImGui::CalcTextSize(title_txt.c_str()).x + (_ctx.ui->metrics->font_sz() * 2), title_height)};
 
 			// Title position remains local because draw_text() uses ImGui cursor positioning.
 			const ImVec2 title_pos{x + (size.x / 2.0f) - (static_cast<float>(title_sz.w) / 2.0f), y - one_cell.y};
@@ -222,7 +222,7 @@ auto Sorcery::Frame::_draw(const bool foreground) -> void {
 										  title_screen_min.y + static_cast<float>(title_sz.h)};
 
 			_ctx.ui->draw_frame(title_screen_min, title_screen_max, frame_colour, rounding);
-			_ctx.ui->draw_text(title_txt, ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade}, text_pos,
+			_ctx.ui->draw_text(title_txt, ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)}, text_pos,
 							   Enums::Layout::Font::MONOSPACE);
 		}
 	}
