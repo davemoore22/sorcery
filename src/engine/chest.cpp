@@ -282,8 +282,8 @@ auto Sorcery::Chest::_cast_calfo(const int character_id) -> void {
 	using namespace std::chrono_literals;
 
 	auto &character{_ctx.game->characters.at(character_id)};
-	const auto spell{_ctx.resources->spells->get(Enums::Magic::SpellID::CALFO)};
-	if (!character.magic().spend_spell_point(spell.type, spell.level)) {
+	if (const auto spell{_ctx.resources->spells->get(Enums::Magic::SpellID::CALFO)};
+		!character.magic().spend_spell_point(spell.type, spell.level)) {
 		_state.state = Enums::Chests::State::MENU;
 		return;
 	}
