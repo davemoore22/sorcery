@@ -70,6 +70,9 @@ struct GameSaveRecord {
 
 }
 
+/// @brief
+/// @param game_file
+/// @param characters_directory
 Sorcery::SaveStore::SaveStore(const std::filesystem::path &game_file, const std::filesystem::path &characters_directory)
 	: _game_file{game_file},
 	  _characters_directory{characters_directory} {
@@ -106,6 +109,8 @@ Sorcery::SaveStore::SaveStore(const std::filesystem::path &game_file, const std:
 	}
 }
 
+/// @brief
+/// @return
 auto Sorcery::SaveStore::has_game() const -> bool {
 
 	// DEBUG_LOGF("SaveStore::has_game(game_file='{}')", _game_file.string());
@@ -130,6 +135,8 @@ auto Sorcery::SaveStore::has_game() const -> bool {
 	return regular_file;
 }
 
+/// @brief
+/// @return
 auto Sorcery::SaveStore::wipe_data() -> void {
 
 	// DEBUG_LOGF(
@@ -215,6 +222,10 @@ auto Sorcery::SaveStore::wipe_data() -> void {
 	}
 }
 
+/// @brief
+/// @param key
+/// @param data
+/// @return
 auto Sorcery::SaveStore::create_game_state(std::string key, std::string data) -> unsigned int {
 
 	// DEBUG_LOGF(
@@ -272,6 +283,8 @@ auto Sorcery::SaveStore::create_game_state(std::string key, std::string data) ->
 	}
 }
 
+/// @brief
+/// @return
 auto Sorcery::SaveStore::load_game_state() const -> std::optional<GameEntry> {
 
 	// DEBUG_LOGF(
@@ -303,7 +316,7 @@ auto Sorcery::SaveStore::load_game_state() const -> std::optional<GameEntry> {
 
 		if (game.version != GAME_SAVE_VERSION) {
 			throw std::runtime_error{
-				std::format("Incompatible saved game version {}. "
+				std::format("Incompatible saved game version {}.\n"
 							"Saved game version {} needed.",
 							game.version, GAME_SAVE_VERSION)};
 		}
@@ -328,6 +341,11 @@ auto Sorcery::SaveStore::load_game_state() const -> std::optional<GameEntry> {
 	}
 }
 
+/// @brief
+/// @param game_id
+/// @param key
+/// @param data
+/// @return
 auto Sorcery::SaveStore::save_game_state(const unsigned int game_id, const std::string_view key, std::string data)
 	-> void {
 
@@ -425,6 +443,11 @@ auto Sorcery::SaveStore::save_game_state(const unsigned int game_id, const std::
 	}
 }
 
+/// @brief
+/// @param game_id
+/// @param name
+/// @param data
+/// @return
 auto Sorcery::SaveStore::add_character(const unsigned int game_id, std::string name, std::string data) -> unsigned int {
 
 	// DEBUG_LOGF(
@@ -489,6 +512,12 @@ auto Sorcery::SaveStore::add_character(const unsigned int game_id, std::string n
 	}
 }
 
+/// @brief
+/// @param game_id
+/// @param character_id
+/// @param name
+/// @param data
+/// @return
 auto Sorcery::SaveStore::update_character(const unsigned int game_id, const unsigned int character_id, std::string name,
 										  std::string data) -> bool {
 
@@ -597,6 +626,10 @@ auto Sorcery::SaveStore::update_character(const unsigned int game_id, const unsi
 	}
 }
 
+/// @brief
+/// @param game_id
+/// @param character_id
+/// @return
 auto Sorcery::SaveStore::delete_character(const unsigned int game_id, const unsigned int character_id) -> void {
 
 	// DEBUG_LOGF(
@@ -648,6 +681,9 @@ auto Sorcery::SaveStore::delete_character(const unsigned int game_id, const unsi
 	}
 }
 
+/// @brief
+/// @param game_id
+/// @return
 auto Sorcery::SaveStore::get_character_ids(const unsigned int game_id) const -> std::vector<unsigned int> {
 
 	// DEBUG_LOGF(
@@ -734,6 +770,10 @@ auto Sorcery::SaveStore::get_character_ids(const unsigned int game_id) const -> 
 	return character_ids;
 }
 
+/// @brief
+/// @param game_id
+/// @param character_id
+/// @return
 auto Sorcery::SaveStore::get_character(const unsigned int game_id, const unsigned int character_id) const
 	-> std::string {
 
@@ -780,11 +820,17 @@ auto Sorcery::SaveStore::get_character(const unsigned int game_id, const unsigne
 	return character.data;
 }
 
+/// @brief
+/// @param time
+/// @return
 auto Sorcery::SaveStore::_to_epoch_seconds(const std::chrono::system_clock::time_point time) const -> std::int64_t {
 
 	return std::chrono::duration_cast<std::chrono::seconds>(time.time_since_epoch()).count();
 }
 
+/// @brief
+/// @param seconds
+/// @return
 auto Sorcery::SaveStore::_from_epoch_seconds(const std::int64_t seconds) const
 	-> std::chrono::system_clock::time_point {
 

@@ -24,6 +24,8 @@
 
 #include "core/module.hpp" // for Module
 #include <memory>		   // for unique_ptr
+#include <optional>
+#include <string>
 
 namespace Sorcery {
 
@@ -38,7 +40,7 @@ class MainMenu final : public Module {
 		explicit MainMenu(Context &ctx);
 		~MainMenu();
 
-		auto start() -> int;
+		auto start(std::optional<std::string> initial_notice = std::nullopt) -> int;
 		auto stop() -> int;
 
 	private:

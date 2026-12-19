@@ -23,7 +23,9 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <chrono>
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -46,8 +48,12 @@ inline constexpr auto ITEM_TILE_ROW_COUNT{15u};
 inline constexpr auto MAP_TILE_ROW_COUNT{10u};
 inline constexpr auto BACKGROUNDS_TILE_ROW_COUNT{15u};
 
-// Save State Defaults
-inline constexpr auto SAVE_STATE_VERSION{1u};
+// Binary F9/F10 quicksaves are independent of the JSON saved-game version; define a magic header and version for the
+// quicksave binary format. The quicksave binary format is not intended to be compatible with any other save format, and
+// is not intended to be human-readable or editable. It is intended to be a fast and efficient way to save and load the
+// game state, and is not intended to be a long-term storage format.
+inline constexpr std::array<char, 8> SAVE_STATE_MAGIC{'S', 'O', 'R', 'C', 'E', 'R', 'Y', '\0'};
+inline constexpr std::uint32_t SAVE_STATE_VERSION{1u};
 
 // Window Data
 #define WINDOW_LAYER_BG "##layer_bg"

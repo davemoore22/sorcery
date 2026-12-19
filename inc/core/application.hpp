@@ -26,9 +26,10 @@
 #include <atomic>			// for atomic_bool
 #include <filesystem>		// for path
 #include <memory>			// for unique_ptr
-#include <string>			// for basic_string, string
-#include <string_view>		// for string_view
-#include <vector>			// for vector
+#include <optional>
+#include <string>	   // for basic_string, string
+#include <string_view> // for string_view
+#include <vector>	   // for vector
 
 namespace Sorcery { class Castle; }
 namespace Sorcery { class Controller; }
@@ -121,7 +122,7 @@ class Application {
 		auto _build_startup_plan() -> StartupPlan;
 		auto _add_quickstart_party() -> void;
 		auto _check_param(std::string_view param) const -> bool;
-		auto _load_existing_game() -> void;
+		auto _load_existing_game() -> bool;
 		auto _start_new_game(const bool quickstart) -> void;
 		auto _continue_existing_game() -> int;
 		auto _do_start_expedition(const int mode) -> int;
@@ -142,5 +143,7 @@ class Application {
 		std::unique_ptr<EdgeOfTown> _edge_of_town;
 		std::unique_ptr<Engine> _engine;
 		static inline std::atomic_bool _signal_shutdown_requested{false};
+		std::optional<std::string>
+			_pending_saved_game_notice{}; // Show startup save failures after the main-menu input mode is ready.
 };
 }

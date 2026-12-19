@@ -73,6 +73,8 @@ class Controller {
 
 		// Public Methods
 		auto has_saved_game() const -> bool;
+		// An incompatible on-disk save still exists, but must not be continued.
+		auto set_saved_game_incompatible(bool incompatible) noexcept -> void;
 		auto set_game(Game *game) -> void;
 		auto clear_character(const Enums::CharacterSlot slot) -> void;
 		auto has_character(const Enums::CharacterSlot slot) const -> bool;
@@ -138,6 +140,8 @@ class Controller {
 		auto get_gamepad_ui_focus() const -> bool;
 		auto toggle_gamepad_ui_focus() -> void;
 
+		auto swap_saved_state(Controller &other) noexcept -> void;
+
 		[[nodiscard]]
 		auto get_input_mode() const -> Enums::Input::Mode;
 
@@ -156,10 +160,11 @@ class Controller {
 		std::vector<Enums::Input::Mode> _input_mode_stack;
 
 		Game *_game{nullptr};
-		bool _busy{};		// Currently busy (e.g. loading an asset etc)
-		bool _has_save{};	// Is there a saved game present
-		bool _fullscreen{}; // Fullscreen mode active
-		bool _can_undo{};	// Can "undo" a movement action
+		bool _busy{};					 // Currently busy (e.g. loading an asset etc)
+		bool _has_save{};				 // Is there a saved game present
+		bool _saved_game_incompatible{}; // Session-only; never serialized
+		bool _fullscreen{};				 // Fullscreen mode active
+		bool _can_undo{};				 // Can "undo" a movement action
 		bool _abort{};
 		bool _monochrome{};
 		std::vector<unsigned int> _candidate_party;				// Used for Reordering

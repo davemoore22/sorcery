@@ -41,6 +41,7 @@
 #include <SDL_events.h>						// for SDL_PollEvent
 #include <chrono>							// for chrono_literals
 #include <string>							// for basic_string, stoi
+#include <utility>
 
 Sorcery::MainMenu::MainMenu(Context &ctx)
 	: Module{ctx} {
@@ -59,7 +60,7 @@ auto Sorcery::MainMenu::_initialise() -> bool {
 	return true;
 }
 
-auto Sorcery::MainMenu::start() -> int {
+auto Sorcery::MainMenu::start(std::optional<std::string> initial_notice) -> int {
 
 	using namespace std::chrono_literals;
 
@@ -76,6 +77,10 @@ auto Sorcery::MainMenu::start() -> int {
 	_ctx.animation->start_attract_th();
 
 	fade_in(Enums::Screen::MAINMENU, QUICK_FADE);
+	if (initial_notice) {
+		_ctx.ui->popup_manager->open_dialog("global:notice_oops", Enums::Layout::DialogType::OK,
+											std::move(*initial_notice));
+	}
 
 	_ctx.audio->set_track(Enums::Audio::Track::MAIN_MENU);
 	const auto volume{std::stoi(_ctx.get_config("Media", "music_volume")) / 100.0f};
