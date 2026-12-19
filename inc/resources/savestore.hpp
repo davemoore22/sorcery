@@ -30,12 +30,21 @@
 #include <string_view> // for string_view
 #include <vector>	   // for vector
 
-constexpr std::uint32_t GAME_SAVE_VERSION{2};
+// Save versioning
+constexpr std::uint32_t GAME_SAVE_VERSION{3};
+inline constexpr std::uint32_t QUICKSAVE_VERSION{1};
 
 namespace Sorcery { struct GameEntry; }
 
 namespace Sorcery {
 
+// SaveStore is responsible for managing the game save file and character save files. It provides methods to create,
+// load, save, and delete game and character data. It is called by _Game->_save_state() and _Game->_load_state(). As of
+// Alpha 3 it handles incompatible save files (both standard and quick saves) by politely refusing to load them. It does
+// not attempt to convert or migrate save files between versions, as I hate that sort of thing (of taking control away
+// from the player).
+
+// TODO: Implement a save file migration system that can convert older save files to the current version
 class SaveStore {
 	public:
 		explicit SaveStore(const std::filesystem::path &game_file, const std::filesystem::path &characters_directory);

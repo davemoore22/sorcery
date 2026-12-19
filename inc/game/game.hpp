@@ -51,8 +51,16 @@ class Game {
 		friend class Cheat;
 
 	public:
-		// Constructor
-		Game(Context &ctx);
+		// For transactional quicksave/quickload, construct an empty game to check for compatibility or validity before
+		// doing anything else
+		enum class Initialisation {
+			LOAD_OR_CREATE,
+			EMPTY
+		};
+
+		Game(Context &ctx, Initialisation initialisation =
+							   Initialisation::LOAD_OR_CREATE); // Allow the ability to load the game to see if it is
+																// compatible or valid before doing anything else
 		~Game();
 
 		// Overloaded Operator
@@ -62,8 +70,8 @@ class Game {
 		template <class Archive> auto serialize(Archive &archive) -> void {
 			archive(characters, creation_candidate, state, _start_time, _last_time, _key, _id, _status, _char_ids,
 					_show_console, _events);
-			// Restored objects need runtime links and spell definitions before use.
-			// Keep this invariant at the archive boundary for every loading caller.
+			// Restored objects need runtime links and spell definitions before use. Keep this invariant at the archive
+			// boundary for every loading caller.
 			if constexpr (Archive::is_loading::value)
 				post_construct(_ctx);
 		}
@@ -75,6 +83,7 @@ class Game {
 
 		// Public Methods
 		auto post_construct(Context &ctx) -> void;
+		auto swap_saved_state(Game &other) noexcept -> void; // Exchange only serialized state, not any pointers etc
 		auto wipe_data() -> void;
 		auto get_id() const -> unsigned int;
 		auto create_game() -> void;
@@ -98,7 +107,8 @@ class Game {
 		auto divvy_party_gold() -> void;
 		auto move_party_to_tavern() -> void;
 		auto pool_party_gold(unsigned int char_id) -> void;
-		auto log(const std::string &message, const int dice = -1, const int roll = -1, const int needed = -1) -> void;
+		// auto log(const std::string &message, const int dice = -1, const int roll = -1, const int needed = -1) ->
+		// void; TODO: log dice rolls somewhere
 		auto get_event(Enums::Map::Event event_type) const -> DungeonEvent;
 		auto enable_event(Enums::Map::Event event_type) -> void;
 		auto disable_event(Enums::Map::Event event_type) -> void;
@@ -122,8 +132,6 @@ class Game {
 		auto _save_game() -> void;
 		auto _load_game() -> void;
 		auto _load_characters() -> void;
-		auto _load_levels() -> void;
-		auto _get_characters() -> std::map<unsigned int, Character>;
 		auto _save_characters() -> void;
 		auto _update_party_location() -> void;
 		auto _set_up_dungeon_events() -> void;

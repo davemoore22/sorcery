@@ -138,6 +138,8 @@ class Controller {
 		auto get_gamepad_ui_focus() const -> bool;
 		auto toggle_gamepad_ui_focus() -> void;
 
+		auto swap_saved_state(Controller &other) noexcept -> void;
+
 		[[nodiscard]]
 		auto get_input_mode() const -> Enums::Input::Mode;
 

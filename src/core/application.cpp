@@ -35,6 +35,7 @@
 #include "core/system.hpp"				 // for System
 #include "display/animation.hpp"		 // for Animation
 #include "display/display.hpp"			 // for Display
+#include "display/ui/popupmanager.hpp"	 // for PopupManager
 #include "display/ui/ui.hpp"			 // for UI
 #include "drawables/define.hpp"			 // for ABORT_GAME, LEAVE_GAME
 #include "engine/define.hpp"			 // for RETURN_TO_TOWN
@@ -55,15 +56,18 @@
 #include "types/scopedtimer.hpp"
 #include "types/state.hpp" // for State
 #include <algorithm>	   // for __contains_fn, __transform_fn
-#include <cctype>		   // for tolower
-#include <cerrno>		   // for errno
-#include <csignal>		   // for signal, SIGINT, SIGTERM
-#include <cstdlib>		   // for abort
-#include <cstring>		   // for strerror
-#include <exception>	   // for exception, exception_ptr
-#include <fstream>		   // for basic_ostream, operator<<
-#include <iostream>		   // for cerr
-#include <map>			   // for map
+#include <array>
+#include <cctype>  // for tolower
+#include <cerrno>  // for errno
+#include <csignal> // for signal, SIGINT, SIGTERM
+#include <cstdint>
+#include <cstdlib>	 // for abort
+#include <cstring>	 // for strerror
+#include <exception> // for exception, exception_ptr
+#include <format>
+#include <fstream>	// for basic_ostream, operator<<
+#include <iostream> // for cerr
+#include <map>		// for map
 #include <print>
 #include <stdexcept> // for runtime_error
 #include <typeinfo>	 // for type_info
@@ -217,19 +221,40 @@ Sorcery::Application::Application(int argc, char **argv) {
 /// @return
 auto Sorcery::Application::save_state_to_binary(const std::filesystem::path &filename) -> bool {
 
-	std::ofstream os(filename, std::ios::binary);
-	if (!os.is_open()) {
-		std::cerr << "Error: could not open " << filename << " for writing.\n";
+	// Handling added to deal with incomatible save states from earlier Alpha builds. A header is written before the
+	// Cereal payload, and the deserializer checks for it.
+	try {
+
+		std::ofstream output{filename, std::ios::binary | std::ios::trunc};
+		if (!output)
+			throw std::runtime_error{"Cannot open the quicksave file for writing."};
+
+		// Write a fixed header BEFORE the Cereal payload. Headerless files from
+		// earlier Alpha builds must never reach the deserializer.
+		output.write(SAVE_STATE_MAGIC.data(), static_cast<std::streamsize>(SAVE_STATE_MAGIC.size()));
+		const std::uint32_t version{SAVE_STATE_VERSION};
+		output.write(reinterpret_cast<const char *>(&version), sizeof(version));
+		if (!output)
+			throw std::runtime_error{"Cannot write the quicksave header."};
+
+		{
+			cereal::BinaryOutputArchive archive{output};
+			archive(*_game, *_controller);
+		}
+		output.flush();
+		if (!output)
+			throw std::runtime_error{"Cannot finish writing the quicksave."};
+
+		return true;
+
+	} catch (const std::exception &error) {
+
+		DEBUG_LOGF("Quicksave failed: {}", error.what());
+		std::cerr << "Quicksave failed: " << error.what() << '\n';
+		ctx.ui->popup_manager->open_dialog("global:notice_oops", Enums::Layout::DialogType::OK,
+										   std::format("Cannot save this game state.\n{}", error.what()));
 		return false;
 	}
-
-	// Note we serialize FROM existing objects thus no need to reinject after
-	cereal::BinaryOutputArchive archive(os);
-	archive(*_game, *_controller);
-
-	// DEBUG_LOGF("Quicksave successfully written to {}!", filename);
-
-	return true;
 }
 
 /// @brief
@@ -237,19 +262,65 @@ auto Sorcery::Application::save_state_to_binary(const std::filesystem::path &fil
 /// @return
 auto Sorcery::Application::load_state_from_binary(const std::filesystem::path &filename) -> bool {
 
-	std::ifstream is(filename, std::ios::binary);
-	if (!is.is_open()) {
-		std::cerr << "Error: could not open " << filename << " for reading.\n";
+	// Handling added to deal with incomatible save states from earlier Alpha builds. A header is written before the
+	// Cereal payload, and the deserializer checks for it.
+	try {
+
+		std::ifstream input{filename, std::ios::binary};
+		if (!input)
+			throw std::runtime_error{"The quicksave file could not be opened."};
+
+		std::array<char, SAVE_STATE_MAGIC.size()> signature{};
+		std::uint32_t version{};
+		input.read(signature.data(), static_cast<std::streamsize>(signature.size()));
+		input.read(reinterpret_cast<char *>(&version), sizeof(version));
+		if (!input || signature != SAVE_STATE_MAGIC)
+			throw std::runtime_error{"Unrecognised or legacy quicksave format."};
+		if (version != SAVE_STATE_VERSION)
+			throw std::runtime_error{
+				std::format("Quicksave version {} is incompatible (expected {}).", version, SAVE_STATE_VERSION)};
+
+		// Deserialise into isolated, non-persistent objects. Failed Cereal reads
+		// and post_construct() calls cannot modify the current session.
+		Game staged_game{ctx, Game::Initialisation::EMPTY};
+		Controller staged_controller{ctx};
+		{
+			cereal::BinaryInputArchive archive{input};
+			archive(staged_game, staged_controller);
+		}
+
+		if (!staged_game.state)
+			throw std::runtime_error{"Quicksave is missing its game state."};
+		for (const auto id : staged_game.state->get_party_characters()) {
+			if (!staged_game.characters.contains(id))
+				throw std::runtime_error{"Quicksave refers to a missing party member."};
+		}
+
+		const auto valid_screen = [](const Enums::Screen screen) -> bool {
+			return screen >= Enums::Screen::NONE && screen <= Enums::Screen::CREATE_CONFIRM;
+		};
+		if (!valid_screen(staged_controller.is_at()) || !valid_screen(staged_controller.get_last_screen()))
+			throw std::runtime_error{"Quicksave contains an invalid screen identifier."};
+		if (input.peek() != std::char_traits<char>::eof())
+			throw std::runtime_error{"Quicksave contains unexpected trailing data."};
+		if (input.bad())
+			throw std::runtime_error{"Error reading the quicksave file."};
+
+		// No-throw commit: the live Game/Controller objects and their runtime
+		// helper references keep the same addresses. Swap ONLY Cereal fields.
+		_game->swap_saved_state(staged_game);
+		_controller->swap_saved_state(staged_controller);
+		ctx.ui->close_all_popups();
+		DEBUG_LOGF("Loaded quicksave {}", filename.string());
+		return true;
+	} catch (const std::exception &error) {
+		DEBUG_LOGF("Quickload rejected: {}", error.what());
+		std::cerr << "Quickload rejected: " << error.what() << '\n';
+		ctx.ui->popup_manager->open_dialog(
+			"global:notice_oops", Enums::Layout::DialogType::OK,
+			std::format("Cannot load this saved state.\n{}\nYour current game is unchanged.", error.what()));
 		return false;
 	}
-
-	// Game restores its runtime links as part of deserialization.
-	cereal::BinaryInputArchive archive(is);
-	archive(*_game, *_controller);
-
-	// DEBUG_LOGF("Quicksave successfully loaded from {}!", filename);
-
-	return true;
 }
 
 /// @brief Default Destructor

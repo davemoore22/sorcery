@@ -42,18 +42,21 @@
 #include "types/world/level.hpp"		 // for Level
 #include <algorithm>					 // for find_if, find
 #include <cstdint>
-#include <format>						 // for format
-#include <optional>						 // for optional, operator==
-#include <print>						 // for println
-#include <ranges>						 // for __find_if_fn
-#include <sstream>						 // for basic_stringstream, basic_o...
-#include <string_view>					 // for basic_string_view
-#include <utility>						 // for get
+#include <format>	   // for format
+#include <optional>	   // for optional, operator==
+#include <print>	   // for println
+#include <ranges>	   // for __find_if_fn
+#include <sstream>	   // for basic_stringstream, basic_o...
+#include <string_view> // for basic_string_view
+#include <utility>	   // for get
 
-Sorcery::Game::Game(Context &ctx)
+Sorcery::Game::Game(Context &ctx, const Initialisation initialisation)
 	: _ctx{ctx} {
 
-	if (_ctx.saves->has_game()) {
+	// Allow the ability to load the game to see if it is compatible or valid before doing anything else
+	if (initialisation == Initialisation::EMPTY) {
+		_clear();
+	} else if (_ctx.saves->has_game()) {
 		_clear();
 		_load_game();
 	} else {
@@ -79,6 +82,23 @@ auto Sorcery::Game::post_construct(Context &ctx) -> void {
 
 	if (creation_candidate)
 		creation_candidate->post_construct(&_ctx);
+}
+
+// Handler to commit a completely deserialized and validated game without replacing this Game object or the
+// Cheat/SpellCasting objects which refer to it.
+auto Sorcery::Game::swap_saved_state(Game &other) noexcept -> void {
+
+	std::swap(characters, other.characters);
+	std::swap(creation_candidate, other.creation_candidate);
+	std::swap(state, other.state);
+	std::swap(_start_time, other._start_time);
+	std::swap(_last_time, other._last_time);
+	std::swap(_key, other._key);
+	std::swap(_id, other._id);
+	std::swap(_status, other._status);
+	std::swap(_char_ids, other._char_ids);
+	std::swap(_show_console, other._show_console);
+	std::swap(_events, other._events);
 }
 
 auto Sorcery::Game::reset() -> void {

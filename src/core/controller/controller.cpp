@@ -674,6 +674,25 @@ auto Sorcery::Controller::toggle_gamepad_ui_focus() -> void {
 	_gamepad_ui_focus = !_gamepad_ui_focus;
 }
 
+/// @brief
+/// @param other
+/// @return
+auto Sorcery::Controller::swap_saved_state(Controller &other) noexcept -> void {
+
+	std::swap(_selected, other._selected);
+	std::swap(_busy, other._busy);
+	std::swap(_last_screen, other._last_screen);
+	std::swap(_last_event, other._last_event);
+	std::swap(_last_dir, other._last_dir);
+	std::swap(_can_undo, other._can_undo);
+	std::swap(_fullscreen, other._fullscreen);
+	std::swap(_candidate_party, other._candidate_party);
+	std::swap(_screen, other._screen);
+	std::swap(_characters, other._characters);
+	std::swap(_flags, other._flags);
+	std::swap(_texts, other._texts);
+}
+
 namespace Sorcery {
 
 /// @brief
