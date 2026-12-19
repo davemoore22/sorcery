@@ -311,11 +311,11 @@ auto Sorcery::State::clear_party() -> void {
 /// @return
 auto Sorcery::State::add_character_to_party(unsigned int char_id) -> bool {
 
-	if (_party.size() < 6) {
-		_party.push_back(char_id);
-		return true;
-	} else
+	if (_party.size() >= 6 || check_character_in_party(char_id))
 		return false;
+
+	_party.push_back(char_id);
+	return true;
 }
 
 /// @brief
