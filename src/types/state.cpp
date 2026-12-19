@@ -28,7 +28,7 @@
 #include "resources/itemstore.hpp" // for ItemStore
 #include "types/item/itemtype.hpp" // for ItemType
 #include "types/meta.hpp"		   // for enum_cast
-#include <algorithm>			   // for find_if, remove_if
+#include <algorithm>			   // for find_if
 #include <format>				   // for format
 #include <functional>			   // for invoke
 #include <iterator>				   // for distance, end
@@ -36,6 +36,7 @@
 #include <print>	   // for println
 #include <string_view> // for literals
 #include <utility>	   // for to_underlying
+#include <vector>	   // for erase
 
 namespace Sorcery {
 namespace Enums {
@@ -311,11 +312,11 @@ auto Sorcery::State::clear_party() -> void {
 /// @return
 auto Sorcery::State::add_character_to_party(unsigned int char_id) -> bool {
 
-	if (_party.size() < 6) {
-		_party.push_back(char_id);
-		return true;
-	} else
+	if (_party.size() >= 6 || check_character_in_party(char_id))
 		return false;
+
+	_party.push_back(char_id);
+	return true;
 }
 
 /// @brief
@@ -401,15 +402,7 @@ auto Sorcery::State::set_player_pos(const Coordinate position) -> void {
 /// @return
 auto Sorcery::State::remove_character_by_id(unsigned int char_id) -> bool {
 
-	if (_party.size() > 0) {
-		_party.erase(std::remove_if(_party.begin(), _party.end(),
-									[&](unsigned int id) {
-										return id == char_id;
-									}),
-					 _party.end());
-		return true;
-	} else
-		return false;
+	return std::erase(_party, char_id) != 0;
 }
 
 /// @brief
