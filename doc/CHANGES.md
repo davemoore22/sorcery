@@ -4,6 +4,7 @@
 - In the Tavern Divvy Gold actually works.
 - Chests/Traps and Treasure awards
 - Encounter Table and Seeding implemented.
+- Enhanced Saved Game Compatibility Checking.
 - Saved Game Version Checking.
 - Proper Gamepad Support.
 - Added Debug/Profile Console (~).

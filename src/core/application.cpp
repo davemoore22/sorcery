@@ -201,7 +201,9 @@ Sorcery::Application::Application(int argc, char **argv) {
 	ctx.images = _ui->images.get();
 	ctx.fonts = _ui->fonts.get();
 
-	_game = std::make_unique<Game>(ctx);
+	// The UI does not have an ImGui context yet. Do not open, load, or replace the persistent save from Game's
+	// constructor.
+	_game = std::make_unique<Game>(ctx, Game::Initialisation::EMPTY);
 	ctx.game = _game.get();
 
 	// Frontend Game Modules
@@ -229,8 +231,8 @@ auto Sorcery::Application::save_state_to_binary(const std::filesystem::path &fil
 		if (!output)
 			throw std::runtime_error{"Cannot open the quicksave file for writing."};
 
-		// Write a fixed header BEFORE the Cereal payload. Headerless files from
-		// earlier Alpha builds must never reach the deserializer.
+		// Write a fixed header BEFORE the Cereal payload. Headerless files from earlier Alpha builds must never reach
+		// the deserializer.
 		output.write(SAVE_STATE_MAGIC.data(), static_cast<std::streamsize>(SAVE_STATE_MAGIC.size()));
 		const std::uint32_t version{SAVE_STATE_VERSION};
 		output.write(reinterpret_cast<const char *>(&version), sizeof(version));
@@ -280,8 +282,8 @@ auto Sorcery::Application::load_state_from_binary(const std::filesystem::path &f
 			throw std::runtime_error{
 				std::format("Quicksave version {} is incompatible (expected {}).", version, SAVE_STATE_VERSION)};
 
-		// Deserialise into isolated, non-persistent objects. Failed Cereal reads
-		// and post_construct() calls cannot modify the current session.
+		// Deserialise into isolated, non-persistent objects. Failed Cereal reads and post_construct() calls cannot
+		// modify the current session.
 		Game staged_game{ctx, Game::Initialisation::EMPTY};
 		Controller staged_controller{ctx};
 		{
@@ -306,19 +308,21 @@ auto Sorcery::Application::load_state_from_binary(const std::filesystem::path &f
 		if (input.bad())
 			throw std::runtime_error{"Error reading the quicksave file."};
 
-		// No-throw commit: the live Game/Controller objects and their runtime
-		// helper references keep the same addresses. Swap ONLY Cereal fields.
+		// No-throw commit: the live Game/Controller objects and their runtime helper references keep the same
+		// addresses. Swap ONLY Cereal fields.
 		_game->swap_saved_state(staged_game);
 		_controller->swap_saved_state(staged_controller);
 		ctx.ui->close_all_popups();
 		DEBUG_LOGF("Loaded quicksave {}", filename.string());
 		return true;
+
 	} catch (const std::exception &error) {
+
 		DEBUG_LOGF("Quickload rejected: {}", error.what());
 		std::cerr << "Quickload rejected: " << error.what() << '\n';
 		ctx.ui->popup_manager->open_dialog(
 			"global:notice_oops", Enums::Layout::DialogType::OK,
-			std::format("Cannot load this saved state.\n{}\nYour current game is unchanged.", error.what()));
+			std::format("Cannot load this saved state.\n\n{}\nYour current game is unchanged.", error.what()));
 		return false;
 	}
 }
@@ -348,8 +352,15 @@ auto Sorcery::Application::start() -> int {
 	ctx.animation->start_wp_th();
 
 	const auto plan{_build_startup_plan()};
+
+	// The UI and splash have now initialised ImGui. Check an existing save before showing the main menu, but never
+	// touch it for --new/--quickstart.
+	if (!plan.bypass_menu && ctx.controller->has_saved_game())
+		(void)_load_existing_game();
+
 	auto flow{_flow_from_startup_plan(plan)};
 
+	// Main Menu Loop
 	while (flow != AppFlow::QUIT && flow != AppFlow::ABORT) {
 		switch (flow) {
 		case AppFlow::MAIN_MENU:
@@ -363,8 +374,10 @@ auto Sorcery::Application::start() -> int {
 			break;
 
 		case AppFlow::CONTINUE_GAME:
-			if (ctx.controller->has_saved_game())
-				_load_existing_game();
+			if (!ctx.controller->has_saved_game() || !_load_existing_game()) {
+				flow = AppFlow::MAIN_MENU;
+				break;
+			}
 
 			ctx.images->unload_all();
 			flow = AppFlow::TOWN;
@@ -482,10 +495,11 @@ auto Sorcery::Application::_flow_from_startup_plan(const StartupPlan &plan) -> A
 
 	switch (plan.bootstrap) {
 	case GameBootstrap::LOAD_GAME:
-		if (!ctx.controller->has_saved_game())
-			return AppFlow::MAIN_MENU;
 
-		_load_existing_game();
+		// --load must return to the menu rather than enter town with a partially restored game if the save is
+		// incompatible or corrupt.
+		if (!ctx.controller->has_saved_game() || !_load_existing_game())
+			return AppFlow::MAIN_MENU;
 		break;
 
 	case GameBootstrap::NEW_GAME:
@@ -594,6 +608,7 @@ auto Sorcery::Application::_build_startup_plan() -> StartupPlan {
 
 	// Aliases / shortcuts (highest priority first)
 	if (start_engine) {
+
 		// Alias: new game + quickstart + go to maze
 		plan.bypass_menu = true;
 		plan.bootstrap = GameBootstrap::NEW_GAME;
@@ -606,6 +621,7 @@ auto Sorcery::Application::_build_startup_plan() -> StartupPlan {
 		}
 
 	} else if (quickstart) {
+
 		// Alias: new game + quickstart party
 		plan.bypass_menu = true;
 		plan.bootstrap = GameBootstrap::NEW_GAME;
@@ -640,7 +656,10 @@ auto Sorcery::Application::_run_main_menu() -> AppFlow {
 
 	ctx.audio->set_track(Enums::Audio::Track::MAIN_MENU);
 
-	const auto result{_main_menu->start()};
+	// The menu itself initialises the controller input modes. Hand the deferred warning to it so the OK dialog can
+	// receive input correctly.
+	auto notice{std::exchange(_pending_saved_game_notice, std::nullopt)};
+	const auto result{_main_menu->start(std::move(notice))};
 
 	switch (result) {
 
@@ -706,13 +725,44 @@ auto Sorcery::Application::_do_start_expedition(const int mode) -> int {
 
 /// @brief
 /// @return
-auto Sorcery::Application::_load_existing_game() -> void {
+auto Sorcery::Application::_load_existing_game() -> bool {
 
 	ctx.controller->set_busy(true);
-	ctx.ui->display_refresh();
-	ctx.game->load_game();
-	ctx.controller->set_busy(false);
-	ctx.controller->set_game(ctx.game);
+	try {
+
+		// Stage all disk deserialisation away from the live Game. A failed version check, XML parse or character load
+		// leaves it unchanged.
+		Game staged{ctx, Game::Initialisation::EMPTY};
+		staged.load_game();
+		if (!staged.state)
+			throw std::runtime_error{"Saved game contains no game state."};
+		for (const auto id : staged.state->get_party_characters()) {
+			if (!staged.characters.contains(id))
+				throw std::runtime_error{"Saved game refers to a missing party member."};
+		}
+		staged.post_construct(ctx);
+
+		// No-throw commit preserves Game's address and the runtime helpers which reference it, just as the
+		// transactional F10 load does.
+		ctx.game->swap_saved_state(staged);
+		ctx.controller->set_game(ctx.game);
+		ctx.controller->set_saved_game_incompatible(false);
+		ctx.controller->set_busy(false);
+		_pending_saved_game_notice.reset();
+		return true;
+
+	} catch (const std::exception &error) {
+
+		ctx.controller->set_busy(false);
+		ctx.controller->set_saved_game_incompatible(true);
+		DEBUG_LOGF("Existing saved game rejected: {}", error.what());
+		_pending_saved_game_notice = std::format(
+			"Cannot load the existing saved game.\n{}\n\n"
+			"Your save files have not been changed.\n"
+			"Starting a new game will replace them.",
+			error.what());
+		return false;
+	}
 }
 
 /// @brief
@@ -727,6 +777,8 @@ auto Sorcery::Application::_start_new_game(const bool quickstart) -> void {
 	ctx.game->save_game();
 	ctx.controller->set_busy(false);
 	ctx.controller->set_game(ctx.game);
+	ctx.controller->set_saved_game_incompatible(false);
+	_pending_saved_game_notice.reset();
 
 	if (quickstart)
 		_add_quickstart_party();

@@ -316,7 +316,7 @@ auto Sorcery::SaveStore::load_game_state() const -> std::optional<GameEntry> {
 
 		if (game.version != GAME_SAVE_VERSION) {
 			throw std::runtime_error{
-				std::format("Incompatible saved game version {}. "
+				std::format("Incompatible saved game version {}.\n"
 							"Saved game version {} needed.",
 							game.version, GAME_SAVE_VERSION)};
 		}

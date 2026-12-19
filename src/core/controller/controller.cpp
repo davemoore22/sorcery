@@ -273,7 +273,15 @@ auto Sorcery::Controller::get_fullscreen() const -> bool {
 /// @return
 auto Sorcery::Controller::has_saved_game() const -> bool {
 
-	return _has_save;
+	return _has_save && !_saved_game_incompatible;
+}
+
+/// @brief
+/// @param incompatible
+/// @return
+auto Sorcery::Controller::set_saved_game_incompatible(const bool incompatible) noexcept -> void {
+
+	_saved_game_incompatible = incompatible;
 }
 
 /// @brief
