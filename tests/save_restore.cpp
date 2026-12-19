@@ -66,6 +66,7 @@ auto snapshot(Game &game) -> std::string {
 auto check_party_gold(Context &ctx, Game &game) -> void {
 	game.state->set_party({});
 	game.divvy_party_gold();
+	require(!game.state->remove_character_by_id(1), "Removed a hero from an empty party");
 
 	game.characters.clear();
 	for (const auto id : {1u, 2u, 3u})
@@ -79,6 +80,13 @@ auto check_party_gold(Context &ctx, Game &game) -> void {
 	game.divvy_party_gold();
 	require(game.characters.at(3).get_gold() == 2 && game.characters.at(1).get_gold() == 1,
 			"Duplicate join changed the gold split");
+
+	require(game.state->add_character_to_party(2), "Third party member rejected");
+	require(game.state->remove_character_by_id(1), "Could not remove the middle party member");
+	require(!game.state->remove_character_by_id(1), "Removing an absent hero reported success");
+	require(game.state->get_party_characters() == std::vector{3u, 2u}, "Removal changed the remaining party order");
+	require(game.state->add_character_to_party(1), "Removed hero could not rejoin");
+	require(game.state->get_party_characters() == std::vector{3u, 2u, 1u}, "Rejoining hero did not take the last slot");
 
 	game.state->set_party({3, 1, 2});
 
