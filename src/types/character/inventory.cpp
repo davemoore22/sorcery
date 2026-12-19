@@ -36,7 +36,7 @@ Sorcery::Inventory::Inventory() {
 
 auto Sorcery::Inventory::operator[](const unsigned int slot) -> std::optional<Item *> {
 
-	if (_items.size() >= (slot - 1))
+	if (_valid_slot(slot))
 		return &_items.at(slot - 1);
 	else
 		return std::nullopt;
@@ -54,7 +54,7 @@ auto Sorcery::Inventory::get(const unsigned int slot) const -> Item {
 
 auto Sorcery::Inventory::has(const unsigned int slot) const -> bool {
 
-	return _items.size() >= (slot - 1);
+	return _valid_slot(slot);
 }
 
 auto Sorcery::Inventory::items() -> std::vector<Item> & {
@@ -154,7 +154,7 @@ auto Sorcery::Inventory::has_cursed_and_equipped_items() const -> bool {
 
 auto Sorcery::Inventory::is_equipped_cursed(const unsigned int slot) -> bool {
 
-	if (_items.size() < (slot - 1))
+	if (!_valid_slot(slot))
 		return false;
 
 	const auto candidate{_items.at(slot - 1)};
@@ -182,7 +182,7 @@ auto Sorcery::Inventory::identify_item(const unsigned int slot, const unsigned i
 	auto success{false};
 
 	using enum Enums::Items::IdentifyOutcome;
-	if (_items.size() < (slot - 1))
+	if (!_valid_slot(slot))
 		return NONE;
 
 	auto &candidate{_items.at(slot - 1)};
@@ -313,7 +313,7 @@ auto Sorcery::Inventory::has_item(const Enums::Items::TypeID item_type) const ->
 
 auto Sorcery::Inventory::discard_item(const unsigned int slot) -> bool {
 
-	if (_items.size() < (slot - 1))
+	if (!_valid_slot(slot))
 		return false;
 
 	// For now, just discard the item
