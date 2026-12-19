@@ -70,7 +70,7 @@ auto check_inventory_slots() -> void {
 	pack.add(sword);
 	require(pack.has(1) && pack[1].has_value(), "First slot missing");
 	for (const auto slot : {0u, 2u}) {
-		require(!pack.has(slot) && !pack[slot], "Missing slot reported as occupied");
+		require(!pack.has(slot) && !pack[slot].has_value(), "Missing slot reported as occupied");
 		require(!pack.is_equipped_cursed(slot), "Missing item reported as cursed");
 		require(pack.identify_item(slot, 1, 50, 0) == Enums::Items::IdentifyOutcome::NONE,
 				"Tried to identify a missing item");
