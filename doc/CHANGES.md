@@ -1,6 +1,6 @@
 **Alpha #3 - xxth December 2026**
 
-- Combat Framework/Basic Actions added.
+- Combat Framework added.
 - In the Tavern Divvy Gold actually works.
 - Chests/Traps and Treasure awards
 - Encounter Table and Seeding implemented.
@@ -10,9 +10,12 @@
 - Added --help and --version cli shortcuts.
 - Poison will now affect Party Characters properly.
 - Chest/Trap effects added.
-- [PR #17](https://github.com/davemoore22/sorcery/pull/17): Fix for Independent Die Rolling (thank you to jmf-pobox!)
-- [PR #14](https://github.com/davemoore22/sorcery/pull/14): Preserve the remainder when Divvying Gold (thank you to gamegenic!)
-- [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (thank you to jmf-pobox!)
+- [PR #22](https://github.com/davemoore22/sorcery/pull/22): Prevent Duplicate Characters being removed or loaded into/from the party (thank you to jmf-pobox)
+- [PR #21](https://github.com/davemoore22/sorcery/pull/21): Additional Error checking on Inventory Slot Usage (jmf-pobox)
+- [PR #18](https://github.com/davemoore22/sorcery/pull/17): Using CALFO on a Chest now properly costs a spell slot (jmf-pobox)
+- [PR #17](https://github.com/davemoore22/sorcery/pull/17): Fix for Independent Die Rolling (jmf-pobox)
+- [PR #13](https://github.com/davemoore22/sorcery/pull/13): Additional fixes for Back Navigation on Town Menus (jmf-pobox)
+- [PR #14](https://github.com/davemoore22/sorcery/pull/14): Preserve the remainder when Divvying Gold (thank you to gamegenic)
 
 **Alpha #2 - 20th October 2026**
 
@@ -32,10 +35,10 @@
 - Buffbar now displays MILWA/LOMILWA, LATUMAPIC, and MAPORFIC status.
 - Darkness squares now correctly extinguish any current light spell.
 - Migrated DearImgui backend over from non-docking to docking version.
-- [PR #12](https://github.com/davemoore22/sorcery/pull/12): Enhanced Menu Control/Navigation (thank you to Greg Evans).
-- [PR #12](https://github.com/davemoore22/sorcery/pull/12): Additional Save/Restore State Bug Fixes (cf Greg).
-- [PR #9](https://github.com/davemoore22/sorcery/pull/9): Compliation Support for MacOS added (cf Greg).
-- [PR #9](https://github.com/davemoore22/sorcery/pull/9): cTest Support (cf Greg).
+- [PR #12](https://github.com/davemoore22/sorcery/pull/12): Enhanced Menu Control/Navigation (thank you to gregevans2020).
+- [PR #12](https://github.com/davemoore22/sorcery/pull/12): Additional Save/Restore State Bug Fixes (gregevans2020).
+- [PR #9](https://github.com/davemoore22/sorcery/pull/9): Compliation Support for MacOS added (gregevans2020).
+- [PR #9](https://github.com/davemoore22/sorcery/pull/9): cTest Support (gregevans2020).
 
 **Alpha #1 - 19th September 2026**
 

@@ -56,7 +56,7 @@ Please note that all graphics/artwork/music has been created by humans (and cred
   <tr>
     <td><img src="promo/screen31.png" width="150"></td>
     <td><img src="promo/screen32.png" width="150"></td>
-    <td></td>
+    <td><img src="promo/screen33.png" width="150"></td>
     <td></td>
     <td></td>
   </tr>
@@ -77,7 +77,7 @@ Alpha #3 changes will include:
 - Added Debug/Profile Console
 - Console Profile/Debug Window
 - Added --help and --version cli shortcuts
-- Lots of bug fixes and correcting errors and omissions (thanks to jmf-pobox!)
+- Lots of bug fixes and correcting errors and omissions (thanks to J Freeman!)
 
 Check the full changelog in [`doc/CHANGES.md`](doc/CHANGES.md)
 
@@ -217,7 +217,7 @@ You can usually find me as **Typhon** on the **C++ Help** and **DungeonCrawlers.
 Thanks to:
 
 - Greg Evans for code-tidy-up PRs and macOS support!
-- J Freeman for the control flow PRs!
+- J Freeman for the control flow and many bug fix PRs!
 
 ### Graphics Thanks
 
