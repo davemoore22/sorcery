@@ -28,6 +28,7 @@ int main() {
 	using namespace Sorcery::Enums;
 	// Expected names and IDs are independent literals, not round-trip-derived.
 #include "fixtures/enum_contract.inc"
+	check(Screen::COMBAT, "COMBAT", 55);
 	require(!enum_cast<System::Error>(5), "undefined gap accepted");
 	require(!enum_cast<Character::Class>("ninja"), "lookup must remain case sensitive");
 	require(!enum_cast<Character::Class>("UNKNOWN"), "unknown name accepted");
