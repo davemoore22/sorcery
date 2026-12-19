@@ -63,6 +63,24 @@ auto snapshot(Game &game) -> std::string {
 	return stream.str();
 }
 
+auto check_inventory_slots() -> void {
+	Inventory pack;
+	Item sword;
+	sword.set_name("Sword");
+	pack.add(sword);
+	require(pack.has(1) && pack[1].has_value(), "First slot missing");
+	for (const auto slot : {0u, 2u}) {
+		require(!pack.has(slot) && !pack[slot], "Missing slot reported as occupied");
+		require(!pack.is_equipped_cursed(slot), "Missing item reported as cursed");
+		require(pack.identify_item(slot, 1, 50, 0) == Enums::Items::IdentifyOutcome::NONE,
+				"Tried to identify a missing item");
+		require(!pack.discard_item(slot), "Discard accepted an invalid slot");
+	}
+	require(pack.size() == 1 && pack.get(1).get_name() == "Sword", "Invalid discard changed the pack");
+	require(pack.discard_item(1u) && pack.is_empty(), "Could not discard the last item");
+	require(!pack.discard_item(1u), "Discard accepted an empty pack");
+}
+
 auto check_party_gold(Context &ctx, Game &game) -> void {
 	game.state->set_party({});
 	game.divvy_party_gold();
@@ -170,6 +188,7 @@ int main(int argc, char **argv) {
 		ctx.game = &game;
 		check_restoration(ctx, game);
 		check_party_gold(ctx, game);
+		check_inventory_slots();
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
