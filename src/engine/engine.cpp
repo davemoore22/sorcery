@@ -60,7 +60,7 @@
 #include "types/character/inventory.hpp"		// for Inventory
 #include "types/enum.hpp"						// for TypeID, TypeID::BLUE_RIBBON
 #include "types/monster/encountergenerator.hpp" // for EncounterGenerator
-#include "types/monster/monstertype.hpp" // for MonsterType::get_rewards
+#include "types/monster/monstertype.hpp"		// for MonsterType::get_rewards
 #include "types/state.hpp"						// for State
 #include "types/world/explore.hpp"				// for Explore
 #include "types/world/level.hpp"				// for Level
@@ -72,8 +72,8 @@
 #include <format>								// for format
 #include <functional>							// for function
 #include <map>									// for map, operator==
-#include <tuple> // for std::get
 #include <string>								// for basic_string, stoi
+#include <tuple>								// for std::get
 #include <utility>								// for get, pair
 #include <vector>								// for vector
 
@@ -350,9 +350,8 @@ auto Sorcery::Engine::start(const int mode) -> int {
 							},
 							QUICK_FADE);
 					}
-				} else if (RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND > 0u &&
-						   !_check_for_wipe() && !_ctx.ui->popup_manager->active() &&
-						   !_pending_chute && !_pending_elevator &&
+				} else if (RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND > 0u && !_check_for_wipe() &&
+						   !_ctx.ui->popup_manager->active() && !_pending_chute && !_pending_elevator &&
 						   !_ctx.controller->has_flag("want_return_to_town") &&
 						   _ctx.random->get(0u, 999u) < RANDOM_ENCOUNTER_CHANCE_PER_THOUSAND) {
 
@@ -764,6 +763,10 @@ auto Sorcery::Engine::_go_back_to_town() -> int {
 		auto &character{_ctx.game->characters.at(character_id)};
 		character.set_poisoned_rate(0);
 	}
+
+	_ctx.game->state->set_latumapic(false);
+	_ctx.game->state->set_maporfic(false);
+	_ctx.game->state->set_lit(0);
 
 	_ctx.controller->set_busy(true);
 	_ctx.game->save_game();
@@ -1466,9 +1469,8 @@ auto Sorcery::Engine::_start_combat(const EncounterOrigin origin, const std::opt
 	-> CombatOutcome {
 
 	EncounterGenerator generator{*_ctx.resources->monsters, *_ctx.resources->encounters};
-	CombatRequest request{.encounter = generator.generate_for_depth(_ctx.game->state->get_depth()),
-					  .origin = origin,
-					  .room_id = room_id};
+	CombatRequest request{
+		.encounter = generator.generate_for_depth(_ctx.game->state->get_depth()), .origin = origin, .room_id = room_id};
 
 	const auto take_selection = [this](const std::string_view name) -> std::optional<int> {
 		if (!_ctx.controller->has_selected(name))
@@ -1510,8 +1512,7 @@ auto Sorcery::Engine::_start_combat(const EncounterOrigin origin, const std::opt
 	if (origin == EncounterOrigin::SEEDED_ROOM && !request.encounter.groups().empty()) {
 		const auto monster_type{_ctx.resources->monsters->get(request.encounter.groups().front().type_id())};
 		const auto treasure_id{std::get<1>(monster_type.get_rewards())};
-		if (_ctx.resources->rewards->contains(treasure_id) &&
-			_ctx.resources->rewards->get(treasure_id).has_chest())
+		if (_ctx.resources->rewards->contains(treasure_id) && _ctx.resources->rewards->get(treasure_id).has_chest())
 			seeded_chest = treasure_id;
 	}
 

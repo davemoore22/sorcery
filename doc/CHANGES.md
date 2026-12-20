@@ -10,6 +10,7 @@
 - Added Debug/Profile Console (~).
 - Added --help and --version cli shortcuts.
 - Poison will now affect Party Characters properly.
+- Party Buffs (such as LATUMAPIC etc) will no longer apply across multiple expeditions into the Maze.
 - Chest/Trap effects added.
 - [PR #22](https://github.com/davemoore22/sorcery/pull/22): Prevent Duplicate Characters being removed or loaded into/from the party (thank you to jmf-pobox)
 - [PR #21](https://github.com/davemoore22/sorcery/pull/21): Additional Error checking on Inventory Slot Usage (jmf-pobox)

@@ -246,10 +246,13 @@ auto Sorcery::State::get_player_prev_depth() const -> int {
 /// @return
 auto Sorcery::State::_restart_expedition() -> void {
 
+	// Ensure that everything is reset properly for a new expedition
 	_playing_facing = Enums::Map::Direction::NORTH;
 	_player_pos = Coordinate{0, 0};
 	_player_depth = -1;
 	_light_turns = 0;
+	_latumapic = false;
+	_maporfic = false;
 
 	clear_room_encounters();
 }
