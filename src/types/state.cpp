@@ -339,6 +339,8 @@ auto Sorcery::State::check_character_in_party(unsigned int char_id) -> bool {
 /// @return
 auto Sorcery::State::set_current_level(Level *other) -> void {
 
+	if (_room_encounters_seeded && level->depth() != other->depth())
+		clear_room_encounters();
 	level->set(other);
 }
 

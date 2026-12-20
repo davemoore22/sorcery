@@ -179,6 +179,11 @@ auto check_expedition(Context &ctx, Game &game) -> void {
 	check(quick);
 	game.load_game();
 	check(game);
+	// Resuming a stranded party on a different floor must not reuse these room numbers.
+	auto next{ctx.resources->levels->get(-8).value()};
+	game.state->set_current_level(&next);
+	require(!game.state->room_encounters_seeded() && game.state->seeded_room_encounters().empty(),
+			"Carried occupied rooms onto another floor");
 }
 
 auto check_restoration(Context &ctx, Game &game) -> void {

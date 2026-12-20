@@ -780,12 +780,7 @@ auto Sorcery::Engine::_go_down_a_level() -> void {
 
 		// Floors are negative
 		if (to_level < 0) {
-			Level level{_ctx.resources->levels->get(to_level).value()};
-			_ctx.game->state->set_current_level(&level);
-			_ctx.game->state->set_player_pos(destination.to_loc);
-			_ctx.game->state->set_player_prev_depth(_ctx.game->state->get_depth());
-			_ctx.game->state->set_depth(to_level);
-			_set_tile_explored(_ctx.game->state->get_player_pos());
+			_go_to_location(to_level, destination.to_loc, _ctx.game->state->get_player_facing());
 
 			_ctx.controller->unset_flag("want_take_stairs_down");
 		}
@@ -800,14 +795,8 @@ auto Sorcery::Engine::_go_up_a_level() -> void {
 		auto to_level{destination.to_level};
 
 		// Floors are negative
-		if (to_level < 0) {
-			Level level{_ctx.resources->levels->get(to_level).value()};
-			_ctx.game->state->set_current_level(&level);
-			_ctx.game->state->set_player_pos(destination.to_loc);
-			_ctx.game->state->set_player_prev_depth(_ctx.game->state->get_depth());
-			_ctx.game->state->set_depth(to_level);
-			_set_tile_explored(_ctx.game->state->get_player_pos());
-		}
+		if (to_level < 0)
+			_go_to_location(to_level, destination.to_loc, _ctx.game->state->get_player_facing());
 	}
 }
 
