@@ -31,8 +31,8 @@
 #include <vector>	   // for vector
 
 // Save versioning
-constexpr std::uint32_t GAME_SAVE_VERSION{3};
-inline constexpr std::uint32_t QUICKSAVE_VERSION{1};
+constexpr std::uint32_t GAME_SAVE_VERSION{4};
+constexpr std::uint32_t CHARACTER_SAVE_VERSION{2};
 
 namespace Sorcery { struct GameEntry; }
 

@@ -34,6 +34,7 @@
 #include <iterator>				   // for distance, end
 #include <numeric>
 #include <print>	   // for println
+#include <stdexcept>
 #include <string_view> // for literals
 #include <utility>	   // for to_underlying
 #include <vector>	   // for erase
@@ -608,6 +609,15 @@ auto Sorcery::State::seed_room_encounters(Random &random) -> void {
 	std::ranges::sort(_seeded_room_ids);
 
 	_room_encounters_seeded = true;
+}
+
+auto Sorcery::State::_validate_room_encounters() const -> void {
+	// An empty list is valid after the party has cleared the last occupied room.
+	if (_seeded_room_ids.empty())
+		return;
+	if (!_room_encounters_seeded || !level || _seeded_room_ids.back() >= level->room_count() ||
+		std::ranges::adjacent_find(_seeded_room_ids, std::greater_equal<>{}) != _seeded_room_ids.end())
+		throw std::runtime_error{"Invalid saved room encounters"};
 }
 
 auto Sorcery::State::clear_room_encounters() -> void {

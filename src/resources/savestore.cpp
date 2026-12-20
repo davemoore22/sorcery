@@ -39,7 +39,7 @@
 namespace {
 
 struct CharacterSaveRecord {
-		std::uint32_t version{1};
+		std::uint32_t version{CHARACTER_SAVE_VERSION};
 		unsigned int id{};
 		unsigned int game_id{};
 		std::string name;
@@ -465,7 +465,7 @@ auto Sorcery::SaveStore::add_character(const unsigned int game_id, std::string n
 	if (!character_ids.empty())
 		character_id = character_ids.back() + 1;
 
-	const CharacterSaveRecord character{.version = 1,
+	const CharacterSaveRecord character{.version = CHARACTER_SAVE_VERSION,
 										.id = character_id,
 										.game_id = game_id,
 										.name = std::move(name),
@@ -556,7 +556,7 @@ auto Sorcery::SaveStore::update_character(const unsigned int game_id, const unsi
 								 "': " + error.what()};
 	}
 
-	if (character.version != 1) {
+	if (character.version != CHARACTER_SAVE_VERSION) {
 		throw std::runtime_error{"Unsupported character save version " + std::to_string(character.version) +
 								 " in file: " + character_file.string()};
 	}
@@ -816,6 +816,10 @@ auto Sorcery::SaveStore::get_character(const unsigned int game_id, const unsigne
 
 	if (character.game_id != game_id)
 		return {};
+
+	if (character.version != CHARACTER_SAVE_VERSION)
+		throw std::runtime_error{"Unsupported character save version " + std::to_string(character.version) +
+								 " in file: " + character_file.string()};
 
 	return character.data;
 }

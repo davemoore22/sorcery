@@ -205,6 +205,10 @@ struct Chute {
 		Chute(int to_level_, Coordinate to_loc_)
 			: to_level{to_level_},
 			  to_loc{to_loc_} {}
+
+		template <class Archive> auto serialize(Archive &archive) -> void {
+			archive(to_level, to_loc);
+		}
 };
 
 struct Teleport {
