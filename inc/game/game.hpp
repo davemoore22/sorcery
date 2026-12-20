@@ -141,10 +141,10 @@ class Game {
 		std::chrono::time_point<std::chrono::system_clock> _start_time;
 		std::chrono::time_point<std::chrono::system_clock> _last_time;
 		std::string _key;
-		unsigned int _id;
+		unsigned int _id{0};
 		std::string _status;
 		std::vector<unsigned int> _char_ids;
-		bool _show_console;
+		bool _show_console{false};
 		std::vector<DungeonEvent> _events;
 
 		std::unique_ptr<Cheat> _cheat;
