@@ -1,4 +1,3 @@
-#include "test_assert.hpp"
 #include "common/cereal.hpp"
 #include "common/macro.hpp"
 #include "core/context.hpp"
@@ -10,6 +9,7 @@
 #include "resources/filestore.hpp"
 #include "resources/savestore.hpp"
 #include "resources/spellstore.hpp"
+#include "test_assert.hpp"
 #include "types/character/create.hpp"
 #include "types/character/magic.hpp"
 #include "types/state.hpp"
@@ -18,6 +18,7 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <system_error>
 
@@ -126,7 +127,23 @@ auto check_party_gold(Context &ctx, Game &game) -> void {
 	check_split(cap, cap, cap, cap, cap, cap);
 }
 
+auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
+	// Reuse storage that previously held a loaded game with its console on.
+	std::optional<Game> slot{std::in_place, ctx};
+	require(slot->get_id() == saved_id && saved_id != 0, "Expected an existing game");
+	slot->show_console();
+	auto &live{slot.emplace(ctx, Game::Initialisation::EMPTY)};
+	require(live.get_id() == 0, "Empty game retained the previous save ID");
+	require(!live.get_console_status(), "Empty game retained the previous console flag");
+	Game staged{ctx, Game::Initialisation::EMPTY};
+	staged.load_game();
+	live.swap_saved_state(staged);
+	require(live.get_id() == saved_id && !live.get_console_status(), "Wrong loaded game defaults");
+	require(staged.get_id() == 0 && !staged.get_console_status(), "Wrong empty game defaults after swap");
+}
+
 auto check_restoration(Context &ctx, Game &game) -> void {
+	check_empty_game(ctx, game.get_id());
 	game.hide_console();
 	game.state->set_player_prev_depth(-1);
 	game.state->set_player_pos({2, 3});
