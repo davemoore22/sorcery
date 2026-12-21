@@ -47,7 +47,7 @@ auto matches_level(Sorcery::LogLevel level, int filter) -> bool {
 	case 3:
 		return level == LogLevel::WARNING;
 	case 4:
-		return level == LogLevel::ERROR;
+		return level == LogLevel::ERROR_LEVEL;
 	default:
 		return true;
 	}
@@ -64,7 +64,7 @@ auto level_name(Sorcery::LogLevel level) -> const char * {
 		return "INFO";
 	case LogLevel::WARNING:
 		return "WARN";
-	case LogLevel::ERROR:
+	case LogLevel::ERROR_LEVEL:
 		return "ERROR";
 	}
 

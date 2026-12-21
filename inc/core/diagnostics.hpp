@@ -38,7 +38,7 @@ enum class LogLevel {
 	DEBUG,
 	INFO,
 	WARNING,
-	ERROR
+	ERROR_LEVEL // Renamed to avoid conflict with ERROR macro in Windows headers
 };
 
 struct LogEntry {
