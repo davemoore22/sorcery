@@ -53,7 +53,8 @@ class Item {
 
 		// Serialisation
 		template <class Archive> auto serialize(Archive &archive) -> void {
-			archive(_type, _category, _known, _equipped, _cursed, _marked, _usable, _name, _id, _s_id);
+			archive(_type, _category, _known, _equipped, _cursed, _marked, _usable, _name, _id, _s_id, _uname,
+					_regeneration);
 		}
 
 		// Public Methods

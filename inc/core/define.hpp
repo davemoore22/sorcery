@@ -53,7 +53,7 @@ inline constexpr auto BACKGROUNDS_TILE_ROW_COUNT{15u};
 // is not intended to be human-readable or editable. It is intended to be a fast and efficient way to save and load the
 // game state, and is not intended to be a long-term storage format.
 inline constexpr std::array<char, 8> SAVE_STATE_MAGIC{'S', 'O', 'R', 'C', 'E', 'R', 'Y', '\0'};
-inline constexpr std::uint32_t SAVE_STATE_VERSION{1u};
+inline constexpr std::uint32_t SAVE_STATE_VERSION{2u};
 
 // Window Data
 #define WINDOW_LAYER_BG "##layer_bg"

@@ -55,7 +55,10 @@ class State {
 		// Serialisation
 		template <class Archive> auto serialize(Archive &archive) -> void {
 			archive(_version, _party, level, explored, _player_depth, _previous_depth, _player_pos, _previous_pos,
-					_playing_facing, _light_turns, _latumapic, _maporfic, _turns, _log, _shop);
+					_playing_facing, _light_turns, _latumapic, _maporfic, _turns, _log, _shop, _seeded_room_ids,
+					_room_encounters_seeded);
+			if constexpr (Archive::is_loading::value)
+				_validate_room_encounters();
 		}
 
 		// Public Members
@@ -132,6 +135,7 @@ class State {
 		auto _clear() -> void;
 		auto _clear_explored() -> void;
 		auto _restart_expedition() -> void;
+		auto _validate_room_encounters() const -> void;
 
 		// Private Members
 		Context *_ctx;

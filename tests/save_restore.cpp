@@ -7,6 +7,8 @@
 #include "magic/enum.hpp"
 #include "resources/define.hpp"
 #include "resources/filestore.hpp"
+#include "resources/itemstore.hpp"
+#include "resources/levelstore.hpp"
 #include "resources/savestore.hpp"
 #include "resources/spellstore.hpp"
 #include "test_assert.hpp"
@@ -142,6 +144,48 @@ auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
 	require(staged.get_id() == 0 && !staged.get_console_status(), "Wrong empty game defaults after swap");
 }
 
+auto check_expedition(Context &ctx, Game &game) -> void {
+	auto level{ctx.resources->levels->get(-9).value()};
+	game.state->set_current_level(&level);
+	game.state->set_depth(-9);
+	game.state->seed_room_encounters(*ctx.random);
+	require(game.state->seeded_room_encounters().size() > 1, "Need two occupied rooms");
+	game.state->clear_room_encounter(game.state->seeded_room_encounters().front());
+	const auto remaining{game.state->seeded_room_encounters()};
+	const auto id{game.state->get_party_characters().at(0)};
+	auto &pack{game.characters.at(id).inventory};
+	using enum Enums::Items::TypeID;
+	require(pack.add_type(ctx.resources->items->get(DAGGER), false), "Cannot add dagger");
+	require(pack.add_type(ctx.resources->items->get(RING_OF_HEALING), true), "Cannot add ring");
+	const auto check = [&](const Game &loaded) {
+		const auto &items{loaded.characters.at(id).inventory};
+		require(items.items().at(0).get_display_name() == "Dagger", "Lost unidentified dagger name");
+		require(items.get_regeneration() == 1, "Lost Ring of Healing regeneration");
+		const auto &state{*loaded.state};
+		const auto chute{state.level->at(8, 2).has_chute()};
+		require(chute && chute->to_level == -10 && chute->to_loc == Coordinate{0, 0}, "Lost B9 chute");
+		require(state.room_encounters_seeded() && state.seeded_room_encounters() == remaining,
+				"Changed the remaining room encounters");
+		for (int y{0}; y < 20; ++y)
+			for (int x{0}; x < 20; ++x)
+				require(state.level->room_at({x, y}) == level.room_at({x, y}), "Lost room index");
+	};
+	check(game);
+	game.save_game();
+	Game quick{ctx, Game::Initialisation::EMPTY};
+	std::istringstream stream{snapshot(game), std::ios::binary};
+	cereal::BinaryInputArchive archive{stream};
+	archive(quick);
+	check(quick);
+	game.load_game();
+	check(game);
+	// Resuming a stranded party on a different floor must not reuse these room numbers.
+	auto next{ctx.resources->levels->get(-8).value()};
+	game.state->set_current_level(&next);
+	require(!game.state->room_encounters_seeded() && game.state->seeded_room_encounters().empty(),
+			"Carried occupied rooms onto another floor");
+}
+
 auto check_restoration(Context &ctx, Game &game) -> void {
 	check_empty_game(ctx, game.get_id());
 	game.hide_console();
@@ -165,6 +209,7 @@ auto check_restoration(Context &ctx, Game &game) -> void {
 	const auto id{game.save_character(priest)};
 	game.characters.insert_or_assign(id, priest);
 	game.state->set_party({id});
+	game.save_game();
 	game.creation_candidate = std::make_shared<Sorcery::Character>(priest);
 	const auto saved{snapshot(game)};
 	game.characters.clear();
@@ -222,6 +267,7 @@ int main(int argc, char **argv) {
 		Game game{ctx};
 		ctx.game = &game;
 		check_restoration(ctx, game);
+		check_expedition(ctx, game);
 		check_party_gold(ctx, game);
 		check_inventory_slots();
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
