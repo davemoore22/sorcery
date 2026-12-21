@@ -301,20 +301,7 @@ auto Sorcery::Combat::start(CombatRequest request) -> CombatOutcome {
                 continue;
 
             // SDL keyboard shortcuts and ImGui buttons feed the SAME choice slot.
-            if (event.type != SDL_KEYDOWN || event.key.repeat || view.menu == CombatMenu::NONE)
-                continue;
-
-            const auto key{event.key.keysym.sym};
-            if (view.menu == CombatMenu::FRIENDLY) {
-                if (key == SDLK_f) view.selection = CombatChoice::FIGHT;
-                if (key == SDLK_l) view.selection = CombatChoice::LEAVE;
-            } else if (view.menu == CombatMenu::ACTION) {
-                if (key == SDLK_f) view.selection = CombatChoice::FIGHT;
-                if (key == SDLK_p) view.selection = CombatChoice::PARRY;
-                if (key == SDLK_s) view.selection = CombatChoice::SPELL;
-                if (key == SDLK_i) view.selection = CombatChoice::ITEM;
-                if (key == SDLK_r) view.selection = CombatChoice::RUN;
-            }
+            view.handle_shortcut(event);
         }
 
         if (view.selection) {

@@ -119,6 +119,8 @@ struct CombatView {
     std::string message{};
     CombatMenu menu{CombatMenu::NONE};
     std::optional<CombatChoice> selection{};
+
+    auto handle_shortcut(const SDL_Event &event) -> void;
 };
 
 // Engine-owned controller for the combat lifecycle.
