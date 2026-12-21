@@ -4,7 +4,7 @@ Sorcery is an open-source remake/remaster of the classic CRPG **Wizardry: Provin
 
 The project is under active development and is built using **C++26, Dear ImGui, SDL2 and OpenGL**. Sorcery is or will be available on **Debian/Ubuntu Linux** and **64-bit Windows**; it also has experimental **MacOS** support.
 
-**Alpha #3 is available now from the Releases section for Win64. Versions for Debian/Ubuntu Linux, and hopefully MacOS are coming soon.**
+**Alpha #3 is available now from the Releases section for Win64**. Versions for Debian/Ubuntu Linux, and hopefully MacOS are coming soon, but in the meantime, **Linux is supported fully by using Wine** (or by compiling from Source as Linux is the native development platform).
 
 Please note that all graphics/artwork/music has been created by humans (and credited appropriately), and no part of this project is [`vibe-coded`](doc/AI.md) (this project has been on-going since early 2023!).
 
