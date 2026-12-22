@@ -212,7 +212,7 @@ auto Sorcery::Chest::_inspect(const int character_id) -> void {
 
 	const int chance{character.get_identify_trap()};
 
-	const int identify_roll{_ctx.get_random(Enums::System::Random::D100) - 1};
+	const int identify_roll{static_cast<int>(_ctx.get_random(Enums::System::Random::D100) - 1)};
 
 	std::string message;
 
@@ -263,7 +263,7 @@ auto Sorcery::Chest::_open(const int character_id) -> void {
 	}
 
 	// Original OPENCHST:  (RANDOM MOD 1000) < CHARLEV
-	const int roll{_ctx.get_random(Enums::System::Random::D1000) - 1};
+	const int roll{static_cast<int>(_ctx.get_random(Enums::System::Random::D1000) - 1)};
 
 	if (roll < character.get_level()) {
 
@@ -317,7 +317,7 @@ auto Sorcery::Chest::_disarm(const int character_id, const Enums::Traps::Type tr
 
 	const int chance{character.get_level() - std::abs(_ctx.game->state->get_depth()) + class_bonus};
 
-	const int disarm_roll{_ctx.get_random(Enums::System::Random::D70) - 1};
+	const int disarm_roll{static_cast<int>(_ctx.get_random(Enums::System::Random::D70) - 1)};
 
 	if (disarm_roll < chance) {
 

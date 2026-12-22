@@ -1,6 +1,9 @@
-# Apple Clang does not yet implement C++26 reflection. Keep the upstream
-# GCC path available and use a C++23 enum adapter for the macOS build.
-option(SORCERY_PORTABLE_ENUMS "Use magic_enum instead of C++26 reflection" ${APPLE})
+# Apple Clang and MSVC use the C++23 enum adapter in place of C++26 reflection.
+set(portable_enums_default OFF)
+if(APPLE OR MSVC)
+    set(portable_enums_default ON)
+endif()
+option(SORCERY_PORTABLE_ENUMS "Use magic_enum instead of C++26 reflection" ${portable_enums_default})
 
 if(SORCERY_PORTABLE_ENUMS)
     set(CMAKE_CXX_STANDARD 23)

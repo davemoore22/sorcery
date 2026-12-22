@@ -65,8 +65,8 @@ auto Sorcery::MalorDialog::display() -> void {
 
 		_ctx.ui->draw_frame(
 			p_min, p_max,
-			ImVec4{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, _ctx.animation->fade},
-			ImVec4{_ctx.ui->ui_bg_colour.x, _ctx.ui->ui_bg_colour.y, _ctx.ui->ui_bg_colour.z, _ctx.animation->fade},
+			ImVec4{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, static_cast<float>(_ctx.animation->fade)},
+			ImVec4{_ctx.ui->ui_bg_colour.x, _ctx.ui->ui_bg_colour.y, _ctx.ui->ui_bg_colour.z, static_cast<float>(_ctx.animation->fade)},
 			rounding);
 
 		// Title

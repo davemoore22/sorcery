@@ -114,16 +114,16 @@ auto Sorcery::Input::display([[maybe_unused]] bool &is_yes) -> void {
 
 		_ctx.ui->draw_frame(
 			p_min, p_max,
-			ImVec4{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, _ctx.animation->fade}, rounding);
+			ImVec4{_ctx.ui->ui_colour.x, _ctx.ui->ui_colour.y, _ctx.ui->ui_colour.z, static_cast<float>(_ctx.animation->fade)}, rounding);
 
 		const auto title{_ctx.get_string(_component.string_key)};
 		auto centre_x{(((_width + 4) / 2) - (title.length() / 2)) * _ctx.ui->metrics->grid_sz()};
-		_ctx.ui->draw_text(_ctx.get_string(_component.string_key), ImVec4{1.0f, 1.0f, 1.0f, _ctx.animation->fade},
-						   ImVec2{centre_x, _ctx.ui->metrics->grid_sz()}, _font);
+		_ctx.ui->draw_text(_ctx.get_string(_component.string_key), ImVec4{1.0f, 1.0f, 1.0f, static_cast<float>(_ctx.animation->fade)},
+						   ImVec2(centre_x, _ctx.ui->metrics->grid_sz()), _font);
 
 		auto input_y{3 * _ctx.ui->metrics->grid_sz()};
 		auto input_x{(((_width + 4) / 2) - (_input_width / 2)) * _ctx.ui->metrics->grid_sz()};
-		ImGui::SetCursorPos(ImVec2{input_x, input_y});
+		ImGui::SetCursorPos(ImVec2(input_x, input_y));
 		with_ItemWidth(ImGui::GetFontSize() * _input_width) {
 			ImGui::InputText("##input_text", &_input, ImGuiInputTextFlags_CharsDecimal);
 		}
@@ -132,7 +132,7 @@ auto Sorcery::Input::display([[maybe_unused]] bool &is_yes) -> void {
 		const auto centre{(width / 2)};
 
 		const auto ok_lbl{_ctx.get_string("INPUT_OK")};
-		ImGui::SetCursorPos(ImVec2{centre - (btn_size.x / 2), _ctx.ui->metrics->grid_sz() * 5});
+		ImGui::SetCursorPos(ImVec2(centre - (btn_size.x / 2), _ctx.ui->metrics->grid_sz() * 5));
 		if (ImGui::Button(ok_lbl.c_str(), btn_size)) {
 			is_yes = true;
 			show = false;
@@ -146,7 +146,7 @@ auto Sorcery::Input::display([[maybe_unused]] bool &is_yes) -> void {
 				if (_component.name == "input_donate") {
 
 					auto &character{_game->characters.at(_ctx.controller->get_character(Enums::CharacterSlot::TITHE))};
-					const unsigned int amount{std::stoi(_input)};
+					const auto amount{static_cast<unsigned int>(std::stoi(_input))};
 					if (amount > character.get_gold()) {
 
 						// Too much!
