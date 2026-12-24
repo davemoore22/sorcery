@@ -249,7 +249,7 @@
 	"SPELL_DIALMA_DESC": "Channels positive energy restoring 3d8 hp to a party member.",
 	"SPELL_KANDI_DESC": "Gives the direction of the creature the party is attempting to locate; the location is relative to the position of the caster.",
 	"SPELL_LITOKAN_DESC": "Inflicts 3d8 points of fire damage to a group of foes.",
-	"SPELL_LOKTOFEIT_DESC": "Causes all party members to be transported back to the castle, minus all of their equipment and most of their gold.",
+	"SPELL_LOKTOFEIT_DESC": "Tries to return the party to the castle. You keep gold and equipment, but turn in Werdna's Amulet on victory. The caster forgets the spell even on failure.",
 	"SPELL_LORTO_DESC": "Causes sharp blades to slice through a group of foes, causing 6d6 points of force damage.",
 	"SPELL_MABADI_DESC": "Attempts to drain all but 1d8 hp from a foe.",
 	"SPELL_MADI_DESC": "Floods a party member with positive energy, causeing all hp to be restored to a party member and curing any condition except death.",
