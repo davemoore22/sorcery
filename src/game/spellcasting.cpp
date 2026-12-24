@@ -50,8 +50,8 @@ Sorcery::SpellCasting::~SpellCasting() = default;
 auto Sorcery::SpellCasting::begin(const Magic::CastRequest &request) -> Magic::CastPlan {
 
 	const auto caster_it{_game.characters.find(request.caster_id)};
-	const auto field{request.context == Enums::Magic::CastContext::FIELD};
-	if (caster_it == _game.characters.end() || (field && !caster_it->second.magic().status_allows_field_casting())) {
+	if (const auto field{request.context == Enums::Magic::CastContext::FIELD};
+		caster_it == _game.characters.end() || (field && !caster_it->second.magic().status_allows_field_casting())) {
 		cancel();
 		return {.request = request, .requirement = Magic::CastRequirement::NONE};
 	}
