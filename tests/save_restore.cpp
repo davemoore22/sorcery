@@ -186,7 +186,7 @@ auto check_expedition(Context &ctx, Game &game) -> void {
 			"Carried occupied rooms onto another floor");
 }
 
-auto check_recall_description(Context &ctx) -> void {
+auto check_recall_description(const Context &ctx) -> void {
 	const auto text{ctx.resources->spells->get(Enums::Magic::SpellID::LOKTOFEIT).details};
 	require(text.contains("keep gold and equipment"), "Recall should explain that the party keeps its possessions");
 	require(text.contains("Werdna's Amulet"), "Recall should mention the victory exchange");
