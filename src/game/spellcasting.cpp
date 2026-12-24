@@ -49,6 +49,13 @@ Sorcery::SpellCasting::~SpellCasting() = default;
 
 auto Sorcery::SpellCasting::begin(const Magic::CastRequest &request) -> Magic::CastPlan {
 
+	const auto caster_it{_game.characters.find(request.caster_id)};
+	const auto field{request.context == Enums::Magic::CastContext::FIELD};
+	if (caster_it == _game.characters.end() || (field && !caster_it->second.magic().status_allows_field_casting())) {
+		cancel();
+		return {.request = request, .requirement = Magic::CastRequirement::NONE};
+	}
+
 	const auto spell{_ctx.resources->spells->get(request.spell)};
 
 	DEBUG_LOGF("Cast request: spell={} caster={} context={}", spell.name, request.caster_id,
@@ -68,11 +75,6 @@ auto Sorcery::SpellCasting::begin(const Magic::CastRequest &request) -> Magic::C
 		using enum Enums::Magic::SpellID;
 		using enum Magic::CastRequirement;
 		if (request.spell == MALOR) {
-
-			auto caster_it{_game.characters.find(request.caster_id)};
-
-			if (caster_it == _game.characters.end())
-				return {.request = request, .requirement = NONE};
 
 			auto &caster{caster_it->second};
 
@@ -148,6 +150,12 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		return false;
 
 	auto &caster{caster_it->second};
+
+	// The caster's condition can change while the player chooses a target.
+	if (request.context == Enums::Magic::CastContext::FIELD && !caster.magic().status_allows_field_casting()) {
+		cancel();
+		return false;
+	}
 
 	if (!caster.magic().can_cast(spell.type, static_cast<int>(spell.level)))
 		return false;
