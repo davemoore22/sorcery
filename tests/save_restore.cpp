@@ -2,8 +2,10 @@
 #include "common/macro.hpp"
 #include "core/context.hpp"
 #include "core/resources.hpp"
+#include "core/random.hpp"
 #include "core/system.hpp"
 #include "game/game.hpp"
+#include "game/spellcasting.hpp"
 #include "magic/enum.hpp"
 #include "resources/define.hpp"
 #include "resources/filestore.hpp"
@@ -127,6 +129,47 @@ auto check_party_gold(Context &ctx, Game &game) -> void {
 	check_split(6, 0, 3, 3, 3, 3);
 	const auto cap{std::numeric_limits<unsigned int>::max()};
 	check_split(cap, cap, cap, cap, cap, cap);
+}
+
+auto check_healing_dice(Context &ctx) -> void {
+	using enum Enums::Magic::SpellID;
+	Game game{ctx, Game::Initialisation::EMPTY};
+	auto &priest{game.characters.try_emplace(1, &ctx).first->second};
+	priest.create().create_class_alignment(Enums::Character::Class::PRIEST, Enums::Character::Align::GOOD);
+	priest.create().finalise();
+	priest[Enums::Character::Ability::CURRENT_LEVEL] = 9;
+	priest.create().level_up();
+	priest.set_status(Enums::Character::Status::OK);
+	auto &patient{game.characters.try_emplace(2, &ctx).first->second};
+	patient[Enums::Character::Ability::MAX_HP] = 50;
+	game.state->set_party({1, 2});
+	auto &spells{game.spellcasting()};
+	Random reference;
+	const auto check = [&](Enums::Magic::SpellID spell, int dice) {
+		const auto level{ctx.resources->spells->get(spell).level};
+		for (auto seed{0u}; seed < 8; ++seed) {
+			priest.magic().replenish_spells();
+			const auto points{priest.magic().priest_current_spellpoints().at(level)};
+			patient.set_current_hp(1);
+			ctx.random->seed(seed);
+			reference.seed(seed);
+			auto expected{1};
+			for (int i = 0; i < dice; ++i)
+				expected += static_cast<int>(reference.get(Enums::System::Random::D8));
+			spells.begin({.spell = spell, .caster_id = 1, .target_id = {}});
+			spells.select_party_target(2);
+			require(patient.get_current_hp() == expected, "Healing should roll each d8 separately");
+			require(priest.magic().priest_current_spellpoints().at(level) + 1 == points, "Expected one spell point");
+			priest.magic().replenish_spells();
+			patient.set_current_hp(49);
+			spells.select_party_target(2);
+			require(patient.get_current_hp() == 50, "Healing should stop at maximum HP");
+			spells.cancel();
+		}
+	};
+	check(DIOS, 1);
+	check(DIAL, 2);
+	check(DIALMA, 3);
 }
 
 auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
@@ -269,6 +312,7 @@ int main(int argc, char **argv) {
 		check_restoration(ctx, game);
 		check_expedition(ctx, game);
 		check_party_gold(ctx, game);
+		check_healing_dice(ctx);
 		check_inventory_slots();
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
 	} catch (const std::exception &error) {
