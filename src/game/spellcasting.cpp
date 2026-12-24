@@ -206,7 +206,8 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 			return false;
 
 		const auto before{target->get_current_hp()};
-		const auto healing{_ctx.random->get(Enums::System::Random::D8) * 2};
+		auto healing{_ctx.random->get(Enums::System::Random::D8)};
+		healing += _ctx.random->get(Enums::System::Random::D8);
 
 		target->heal(healing);
 
@@ -228,7 +229,9 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 			return false;
 
 		const auto before{target->get_current_hp()};
-		const auto healing{_ctx.random->get(Enums::System::Random::D8) * 3};
+		auto healing{_ctx.random->get(Enums::System::Random::D8)};
+		healing += _ctx.random->get(Enums::System::Random::D8);
+		healing += _ctx.random->get(Enums::System::Random::D8);
 
 		target->heal(healing);
 
