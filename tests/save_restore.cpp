@@ -131,6 +131,35 @@ auto check_party_gold(Context &ctx, Game &game) -> void {
 	check_split(cap, cap, cap, cap, cap, cap);
 }
 
+auto check_healing_spell(const Context &ctx, Game &game, Enums::Magic::SpellID spell, int dice) -> void {
+	auto &priest{game.characters.at(1)};
+	auto &patient{game.characters.at(2)};
+	auto &spells{game.spellcasting()};
+	const auto level{ctx.resources->spells->get(spell).level};
+	Random reference;
+	for (auto seed{0u}; seed < 8; ++seed) {
+		priest.magic().replenish_spells();
+		const auto points{priest.magic().priest_current_spellpoints().at(level)};
+		patient.set_current_hp(1);
+		ctx.random->seed(seed);
+		reference.seed(seed);
+		auto expected{1};
+		for (int i = 0; i < dice; ++i)
+			expected += static_cast<int>(reference.get(Enums::System::Random::D8));
+
+		spells.begin({.spell = spell, .caster_id = 1, .target_id = {}});
+		spells.select_party_target(2);
+		require(patient.get_current_hp() == expected, "Healing should roll each d8 separately");
+		require(priest.magic().priest_current_spellpoints().at(level) + 1 == points, "Expected one spell point");
+
+		priest.magic().replenish_spells();
+		patient.set_current_hp(49);
+		spells.select_party_target(2);
+		require(patient.get_current_hp() == 50, "Healing should stop at maximum HP");
+		spells.cancel();
+	}
+}
+
 auto check_healing_dice(Context &ctx) -> void {
 	using enum Enums::Magic::SpellID;
 	Game game{ctx, Game::Initialisation::EMPTY};
@@ -143,33 +172,9 @@ auto check_healing_dice(Context &ctx) -> void {
 	auto &patient{game.characters.try_emplace(2, &ctx).first->second};
 	patient[Enums::Character::Ability::MAX_HP] = 50;
 	game.state->set_party({1, 2});
-	auto &spells{game.spellcasting()};
-	Random reference;
-	const auto check = [&](Enums::Magic::SpellID spell, int dice) {
-		const auto level{ctx.resources->spells->get(spell).level};
-		for (auto seed{0u}; seed < 8; ++seed) {
-			priest.magic().replenish_spells();
-			const auto points{priest.magic().priest_current_spellpoints().at(level)};
-			patient.set_current_hp(1);
-			ctx.random->seed(seed);
-			reference.seed(seed);
-			auto expected{1};
-			for (int i = 0; i < dice; ++i)
-				expected += static_cast<int>(reference.get(Enums::System::Random::D8));
-			spells.begin({.spell = spell, .caster_id = 1, .target_id = {}});
-			spells.select_party_target(2);
-			require(patient.get_current_hp() == expected, "Healing should roll each d8 separately");
-			require(priest.magic().priest_current_spellpoints().at(level) + 1 == points, "Expected one spell point");
-			priest.magic().replenish_spells();
-			patient.set_current_hp(49);
-			spells.select_party_target(2);
-			require(patient.get_current_hp() == 50, "Healing should stop at maximum HP");
-			spells.cancel();
-		}
-	};
-	check(DIOS, 1);
-	check(DIAL, 2);
-	check(DIALMA, 3);
+	check_healing_spell(ctx, game, DIOS, 1);
+	check_healing_spell(ctx, game, DIAL, 2);
+	check_healing_spell(ctx, game, DIALMA, 3);
 }
 
 auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
