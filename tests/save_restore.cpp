@@ -66,6 +66,37 @@ auto snapshot(Game &game) -> std::string {
 	return stream.str();
 }
 
+auto check_hit_points() -> void {
+	using enum Enums::Character::Ability;
+	using enum Enums::Character::Status;
+	Character hero{};
+	hero.set_status(OK);
+	hero[MAX_HP] = 12;
+	hero.set_current_hp(7);
+	hero.heal(2);
+	require(hero.get_current_hp() == 9, "Healing should add two HP");
+	hero.heal(std::numeric_limits<unsigned int>::max());
+	require(hero.get_current_hp() == 12, "A large heal reduced HP");
+
+	const auto limit{std::numeric_limits<int>::max()};
+	hero[MAX_HP] = limit;
+	hero.set_current_hp(limit);
+	hero[HP_GAIN_PER_TURN] = 1;
+	hero[HP_LOSS_PER_TURN] = 0;
+	hero[POISON_STRENGTH] = 0;
+	hero.apply_regeneration_and_poison();
+	require(hero.get_current_hp() == limit, "Regeneration at maximum HP caused damage");
+
+	hero.set_current_hp(4);
+	hero.set_hp_gain_per_turn(0);
+	hero.set_hp_loss_per_turn(3);
+	hero.set_poisoned_rate(limit);
+	hero.apply_regeneration_and_poison();
+	require(hero.get_current_hp() == 0, "Poison and HP loss should leave zero HP");
+	require(hero.get_status() == DEAD, "The poisoned hero survived");
+	require(!hero.is_poisoned(), "Death should clear poison");
+}
+
 auto check_inventory_slots() -> void {
 	Inventory pack;
 	Item sword;
@@ -270,6 +301,7 @@ int main(int argc, char **argv) {
 		check_expedition(ctx, game);
 		check_party_gold(ctx, game);
 		check_inventory_slots();
+		check_hit_points();
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
