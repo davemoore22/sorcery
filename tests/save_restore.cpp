@@ -145,7 +145,7 @@ auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
 	require(staged.get_id() == 0 && !staged.get_console_status(), "Wrong empty game defaults after swap");
 }
 
-auto check_healing_targets(Context &ctx, Game &game) -> void {
+auto check_healing_targets(const Context &ctx, Game &game) -> void {
 	using enum Enums::Magic::SpellID;
 	using enum Enums::Character::Status;
 	const auto id{game.state->get_party_characters().front()};
@@ -160,23 +160,24 @@ auto check_healing_targets(Context &ctx, Game &game) -> void {
 	game.state->set_party({id, id + 1});
 
 	for (const auto spell : {DIOS, DIAL, DIALMA, MADI}) {
+		const auto level{ctx.resources->spells->get(spell).level};
 		for (const auto status : {DEAD, ASHES, LOST}) {
 			patient.set_current_hp(0);
 			patient.set_status(status);
 			magic.replenish_spells();
-			const auto before{magic.priest_current_spellpoints()};
+			const auto before{magic.priest_current_spellpoints().at(level)};
 			spells.begin({.spell = spell, .caster_id = id, .target_id = {}});
 			require(spells.select_party_target(id + 1), "The priest should be able to choose again");
 			require(patient.get_current_hp() == 0, "A healing spell gave HP to a dead hero");
 			require(patient.get_status() == status, "Healing changed the patient's condition");
-			require(magic.priest_current_spellpoints() == before, "An invalid target cost a spell point");
+			require(magic.priest_current_spellpoints() == magic.priest_max_spellpoints(),
+					"An invalid target cost a spell point");
 
 			patient.set_status(OK);
 			patient.set_current_hp(9);
 			spells.select_party_target(id + 1);
 			require(patient.get_current_hp() == 10, "Healing should stop at maximum HP");
-			const auto level{ctx.resources->spells->get(spell).level};
-			require(magic.priest_current_spellpoints().at(level) + 1 == before.at(level), "Expected one cast");
+			require(magic.priest_current_spellpoints().at(level) + 1 == before, "Expected one cast");
 			spells.cancel();
 		}
 	}
