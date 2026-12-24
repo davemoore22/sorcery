@@ -169,6 +169,12 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		return it != _game.characters.end() ? &it->second : nullptr;
 	};
 
+	const auto can_heal = [](const Character &patient) {
+		using enum Enums::Character::Status;
+		const auto status{patient.get_status()};
+		return status != DEAD && status != ASHES && status != LOST;
+	};
+
 	DEBUG_LOGF("Resolving cast: spell={} caster={} context={}", spell.name, request.caster_id,
 			   enum_name(request.context));
 
@@ -179,7 +185,7 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		auto *target{get_target()};
 		if (!target)
 			return false;
-		if (target->get_status() >= Enums::Character::Status::DEAD)
+		if (!can_heal(*target))
 			return true;
 
 		if (!spend())
@@ -203,7 +209,7 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		auto *target{get_target()};
 		if (!target)
 			return false;
-		if (target->get_status() >= Enums::Character::Status::DEAD)
+		if (!can_heal(*target))
 			return true;
 
 		if (!spend())
@@ -227,7 +233,7 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		auto *target{get_target()};
 		if (!target)
 			return false;
-		if (target->get_status() >= Enums::Character::Status::DEAD)
+		if (!can_heal(*target))
 			return true;
 
 		if (!spend())
@@ -254,10 +260,8 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		if (!target)
 			return false;
 
-		const auto status{target->get_status()};
-
 		// Invalid target, but keep the selection modal open
-		if (status == DEAD || status == ASHES || status == LOST)
+		if (!can_heal(*target))
 			return true;
 
 		if (!spend())

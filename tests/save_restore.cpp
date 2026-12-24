@@ -150,16 +150,16 @@ auto check_healing_targets(Context &ctx, Game &game) -> void {
 	using enum Enums::Character::Status;
 	const auto id{game.state->get_party_characters().front()};
 	auto &priest{game.characters.at(id)};
-	priest[Enums::Character::Ability::CURRENT_LEVEL] = 9;
+	priest[Enums::Character::Ability::CURRENT_LEVEL] = 11;
 	priest.create().level_up();
 	priest.set_status(OK);
 	auto magic{priest.magic()};
 	auto &spells{game.spellcasting()};
-	auto &patient{game.characters.try_emplace(id + 1, &ctx).first->second};
+	auto &patient{game.characters.try_emplace(id + 1, priest).first->second};
 	patient[Enums::Character::Ability::MAX_HP] = 10;
 	game.state->set_party({id, id + 1});
 
-	for (const auto spell : {DIOS, DIAL, DIALMA}) {
+	for (const auto spell : {DIOS, DIAL, DIALMA, MADI}) {
 		for (const auto status : {DEAD, ASHES, LOST}) {
 			patient.set_current_hp(0);
 			patient.set_status(status);
