@@ -1,9 +1,12 @@
 #include "common/cereal.hpp"
 #include "common/macro.hpp"
 #include "core/context.hpp"
+#include "core/controller/controller.hpp"
+#include "core/controller/menuhandler.hpp"
 #include "core/resources.hpp"
 #include "core/system.hpp"
 #include "game/game.hpp"
+#include "game/spellcasting.hpp"
 #include "magic/enum.hpp"
 #include "resources/define.hpp"
 #include "resources/filestore.hpp"
@@ -82,6 +85,50 @@ auto check_inventory_slots() -> void {
 	require(pack.size() == 1 && pack.get(1).get_name() == "Sword", "Invalid discard changed the pack");
 	require(pack.discard_item(1u) && pack.is_empty(), "Could not discard the last item");
 	require(!pack.discard_item(1u), "Discard accepted an empty pack");
+}
+
+auto check_field_casting(Context &ctx, Game &game) -> void {
+	using enum Enums::Character::Status;
+	using enum Enums::Magic::SpellID;
+	const auto id{game.state->get_party_characters().front()};
+	auto &priest{game.characters.at(id)};
+	Controller controller{ctx};
+	controller.set_game(&game);
+	controller.set_character(Enums::CharacterSlot::INSPECT, id);
+	const auto disabled = [&] {
+		return controller.menus->item_disabled("spell_menu", 0, std::to_underlying(DIOS));
+	};
+	priest.magic().replenish_spells();
+	const auto points{priest.magic().priest_current_spellpoints().at(1)};
+	game.state->set_lit(5);
+	auto &spells{game.spellcasting()};
+	for (const auto status : {HELD, DEAD, STONED, ASHES, LOST, ASLEEP, SILENCED}) {
+		priest.set_status(OK);
+		priest.set_status(status);
+		spells.begin({.spell = MILWA, .caster_id = id, .target_id = {}});
+		require(priest.magic().priest_current_spellpoints().at(1) == points, "Disabled priest spent a point");
+		require(game.state->get_lit_turns() == 5, "Disabled priest replaced the party's light");
+		require(disabled(), "The spell menu allowed a disabled priest to cast");
+		require(!controller.menus->item_disabled("spell_menu", 1, -1), "Return must stay available");
+	}
+	priest.set_status(OK);
+	priest.set_status(AFRAID);
+	require(!disabled(), "Fear alone should not prevent casting");
+	const auto plan{spells.begin({.spell = DIOS, .caster_id = id, .target_id = {}})};
+	require(plan.requirement == Magic::CastRequirement::PARTY_MEMBER, "An afraid priest can still cast DIOS");
+	spells.cancel();
+	require(!spells.select_party_target(id), "Cancelled spell still had a target");
+	priest.set_status(OK);
+	spells.begin({.spell = DIOS, .caster_id = id, .target_id = {}});
+	priest.set_status(HELD);
+	spells.select_party_target(id);
+	require(priest.magic().priest_current_spellpoints().at(1) == points, "Held priest finished a pending cast");
+	priest.set_status(OK);
+	require(!spells.select_party_target(id), "An interrupted spell remained pending after recovery");
+	require(!disabled(), "A recovered priest should be able to cast");
+	spells.begin({.spell = MILWA, .caster_id = id, .target_id = {}});
+	require(priest.magic().priest_current_spellpoints().at(1) + 1 == points, "Expected one cast after recovery");
+	require(game.state->get_lit_turns() > 5, "MILWA did not renew the light");
 }
 
 auto check_party_gold(Context &ctx, Game &game) -> void {
@@ -267,6 +314,7 @@ int main(int argc, char **argv) {
 		Game game{ctx};
 		ctx.game = &game;
 		check_restoration(ctx, game);
+		check_field_casting(ctx, game);
 		check_expedition(ctx, game);
 		check_party_gold(ctx, game);
 		check_inventory_slots();
