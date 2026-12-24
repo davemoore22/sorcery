@@ -179,6 +179,8 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		auto *target{get_target()};
 		if (!target)
 			return false;
+		if (target->get_status() >= Enums::Character::Status::DEAD)
+			return true;
 
 		if (!spend())
 			return false;
@@ -201,6 +203,8 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		auto *target{get_target()};
 		if (!target)
 			return false;
+		if (target->get_status() >= Enums::Character::Status::DEAD)
+			return true;
 
 		if (!spend())
 			return false;
@@ -223,6 +227,8 @@ auto Sorcery::SpellCasting::_resolve(Magic::CastRequest request) -> bool {
 		auto *target{get_target()};
 		if (!target)
 			return false;
+		if (target->get_status() >= Enums::Character::Status::DEAD)
+			return true;
 
 		if (!spend())
 			return false;
