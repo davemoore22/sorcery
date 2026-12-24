@@ -32,6 +32,7 @@
 #include <cstdlib>				   // for abs
 #include <format>				   // for format
 #include <functional>			   // for invoke
+#include <limits>
 #include <memory>				   // for unique_ptr
 #include <string>				   // for basic_string, string, char_traits
 #include <utility>				   // for to_underlying
@@ -416,7 +417,8 @@ auto Sorcery::Character::apply_regeneration_and_poison() -> bool {
 	if (adjustment == 0)
 		return false;
 
-	const auto hp{std::clamp(get_current_hp() + adjustment, 0, get_max_hp())};
+	const long long current{get_current_hp()};
+	const auto hp{static_cast<int>(std::clamp<long long>(current + adjustment, 0, get_max_hp()))};
 
 	set_current_hp(hp);
 
@@ -472,8 +474,12 @@ auto Sorcery::Character::get_hp_adjustment() const -> int {
 
 	using enum Enums::Character::Ability;
 
-	return inventory.get_regeneration() + _abilities.at(HP_GAIN_PER_TURN) - _abilities.at(HP_LOSS_PER_TURN) -
-		   _abilities.at(POISON_STRENGTH);
+	long long adjustment{inventory.get_regeneration()};
+	adjustment += _abilities.at(HP_GAIN_PER_TURN);
+	adjustment -= _abilities.at(HP_LOSS_PER_TURN);
+	adjustment -= _abilities.at(POISON_STRENGTH);
+	return static_cast<int>(
+		std::clamp<long long>(adjustment, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
 }
 
 auto Sorcery::Character::get_hp_adjustment_symbol() const -> char {
@@ -698,10 +704,8 @@ auto Sorcery::Character::_damage(const unsigned int adjustment) -> bool {
 auto Sorcery::Character::_heal(const unsigned int adjustment) -> void {
 
 	using enum Enums::Character::Ability;
-	_abilities[CURRENT_HP] = _abilities[CURRENT_HP] + adjustment;
-
-	if (_abilities[CURRENT_HP] > _abilities[MAX_HP])
-		_abilities[CURRENT_HP] = _abilities[MAX_HP];
+	const long long current{_abilities[CURRENT_HP]};
+	_abilities[CURRENT_HP] = static_cast<int>(std::min<long long>(current + adjustment, _abilities[MAX_HP]));
 }
 
 auto Sorcery::Character::get_cur_xp() const -> int {
