@@ -190,7 +190,7 @@ auto check_recall_description(const Context &ctx) -> void {
 	const auto text{ctx.resources->spells->get(Enums::Magic::SpellID::LOKTOFEIT).details};
 	require(text.contains("keep gold and equipment"), "Recall should explain that the party keeps its possessions");
 	require(text.contains("Werdna's Amulet"), "Recall should mention the victory exchange");
-	require(text.contains("forgets the spell even on failure"), "Recall should explain the cost of a failed cast");
+	require(text.contains("forgets the spell on success or failure"), "Recall always costs the caster the spell");
 }
 
 auto check_restoration(Context &ctx, Game &game) -> void {
