@@ -35,6 +35,9 @@ class Random {
 
 	public:
 		Random();
+		auto seed(unsigned int value) -> void {
+			_random.seed(value);
+		}
 
 		auto get_random_name() -> std::string;
 		auto get_type(const int num) const -> Enums::System::Random;
