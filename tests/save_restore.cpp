@@ -224,6 +224,14 @@ auto check_restoration(Context &ctx, Game &game) -> void {
 	require(snapshot(game) == saved, "Loading changed serialized data or the binary layout");
 	require(game.state->get_party_characters() == std::vector<unsigned int>{id}, "Party was not restored");
 	require(game.state->get_lit_turns() == 12, "Light duration was not restored");
+	game.state->pass_turn(0);
+	require(game.state->get_lit_turns() == 12, "Zero turns consumed light");
+	game.state->pass_turn(3);
+	require(game.state->get_lit_turns() == 9, "Light did not count all three turns");
+	game.state->pass_turn();
+	require(game.state->get_lit_turns() == 8, "A single turn should consume one turn of light");
+	game.state->pass_turn(std::numeric_limits<unsigned int>::max());
+	require(game.state->get_lit_turns() == 0, "Elapsed turns must not take light below zero");
 	const auto &restored{game.characters.at(id)};
 	require(known_spells(restored) == expected_spells, "Roster spell definitions/learned flags were not restored");
 	require(restored.magic().priest_current_spellpoints() == expected_points, "Loading replenished spent points");

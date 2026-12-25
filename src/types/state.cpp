@@ -121,8 +121,12 @@ auto Sorcery::State::get_turns() const -> unsigned int {
 auto Sorcery::State::pass_turn(unsigned int turns) -> void {
 
 	_turns += turns;
-	if (_light_turns > 0)
-		--_light_turns;
+	if (_light_turns > 0) {
+		if (std::cmp_greater_equal(turns, _light_turns))
+			_light_turns = 0;
+		else
+			_light_turns -= static_cast<int>(turns);
+	}
 }
 
 /// @brief
