@@ -265,6 +265,13 @@ auto check_expedition(Context &ctx, Game &game) -> void {
 			"Carried occupied rooms onto another floor");
 }
 
+auto check_recall_description(const Context &ctx) -> void {
+	const auto text{ctx.resources->spells->get(Enums::Magic::SpellID::LOKTOFEIT).details};
+	require(text.contains("keep gold and equipment"), "Recall should explain that the party keeps its possessions");
+	require(text.contains("Werdna's Amulet"), "Recall should mention the victory exchange");
+	require(text.contains("forgets the spell on success or failure"), "Recall always costs the caster the spell");
+}
+
 auto check_restoration(Context &ctx, Game &game) -> void {
 	check_empty_game(ctx, game.get_id());
 	game.hide_console();
@@ -348,6 +355,7 @@ int main(int argc, char **argv) {
 		ctx.config = system.config.get();
 		Resources resources{ctx};
 		ctx.resources = &resources;
+		check_recall_description(ctx);
 		// Runtime assets are read-only inputs. Every game/character write uses this unique directory.
 		SaveStore saves{temporary.path / "game.json", temporary.path / "characters"};
 		ctx.saves = &saves;
