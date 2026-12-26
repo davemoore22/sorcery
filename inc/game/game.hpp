@@ -106,6 +106,7 @@ class Game {
 		auto get_turns() const -> unsigned int;
 		auto divvy_party_gold() -> void;
 		auto move_party_to_tavern() -> void;
+		auto return_party_to_town() -> void;
 		auto pool_party_gold(unsigned int char_id) -> void;
 		// auto log(const std::string &message, const int dice = -1, const int roll = -1, const int needed = -1) ->
 		// void; TODO: log dice rolls somewhere

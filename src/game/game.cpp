@@ -112,6 +112,20 @@ auto Sorcery::Game::wipe_data() -> void {
 	_ctx.saves->wipe_data();
 }
 
+auto Sorcery::Game::return_party_to_town() -> void {
+	using enum Enums::Character::Status;
+	// Walk a copy so adjacent patients leave together and the others keep their order.
+	for (const auto id : state->get_party_characters()) {
+		auto &hero{characters.at(id)};
+		hero.set_poisoned_rate(0);
+		const auto status{hero.get_status()};
+		if (status == HELD || status == STONED || status == DEAD || status == ASHES) {
+			state->remove_character_by_id(id);
+			hero.set_location(Enums::Character::Location::TEMPLE);
+		}
+	}
+}
+
 auto Sorcery::Game::move_party_to_tavern() -> void {
 
 	for (auto &[character_id, character] : characters) {
