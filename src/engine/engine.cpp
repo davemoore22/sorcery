@@ -986,7 +986,7 @@ auto Sorcery::Engine::_pit_oops() -> void {
 
 // Will return true in the event of a wipe
 auto Sorcery::Engine::_check_for_wipe() const -> bool {
-	return _ctx.game->maze_exit(false) == Game::MazeExit::GRAVEYARD;
+	return _ctx.game->party_wiped_out();
 }
 
 auto Sorcery::Engine::_opposite_direction(const Enums::Map::Direction direction) const -> Enums::Map::Direction {

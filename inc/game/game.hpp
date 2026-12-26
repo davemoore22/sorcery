@@ -114,6 +114,7 @@ class Game {
 		auto move_party_to_tavern() -> void;
 		auto pool_party_gold(unsigned int char_id) -> void;
 		[[nodiscard]] auto maze_exit(bool returning_to_town) const -> MazeExit;
+		[[nodiscard]] auto party_wiped_out() const -> bool;
 		// auto log(const std::string &message, const int dice = -1, const int roll = -1, const int needed = -1) ->
 		// void; TODO: log dice rolls somewhere
 		auto get_event(Enums::Map::Event event_type) const -> DungeonEvent;

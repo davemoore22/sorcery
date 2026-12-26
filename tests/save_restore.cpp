@@ -121,6 +121,9 @@ auto check_castle_teleport(Context &ctx) -> void {
 	require(hero.get_status() == DEAD, "Poison did not kill the last hero");
 	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "Castle teleport bypassed the graveyard");
 	require(game.maze_exit(false) == Game::MazeExit::GRAVEYARD, "Ordinary party wipe missed the graveyard");
+	game.state->set_party({1, 2});
+	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "A missing companion prevented a wipe");
+	game.state->set_party({1});
 	game.characters.try_emplace(2, &ctx);
 	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "A hero outside the party prevented a wipe");
 	game.state->set_party({1, 2});
