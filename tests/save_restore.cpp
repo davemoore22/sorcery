@@ -101,6 +101,35 @@ auto check_hit_points() -> void {
 	require(!hero.is_poisoned(), "Death should clear poison");
 }
 
+auto check_castle_teleport(Context &ctx) -> void {
+	using enum Enums::Character::Ability;
+	using enum Enums::Character::Status;
+	Game game{ctx, Game::Initialisation::EMPTY};
+	auto &hero{game.characters.try_emplace(1, &ctx).first->second};
+	game.state->set_party({1});
+	hero[MAX_HP] = 3;
+	hero[HP_GAIN_PER_TURN] = 0;
+	hero[HP_LOSS_PER_TURN] = 0;
+	hero.set_status(OK);
+	hero.set_current_hp(3);
+	hero[POISON_STRENGTH] = 2;
+	hero.apply_regeneration_and_poison();
+	require(hero.get_current_hp() == 1, "Expected a surviving hero");
+	require(game.maze_exit(false) == Game::MazeExit::NONE, "A survivor left without a teleport");
+	require(game.maze_exit(true) == Game::MazeExit::TOWN, "A survivor missed the castle teleport");
+	hero.apply_regeneration_and_poison();
+	require(hero.get_status() == DEAD, "Poison did not kill the last hero");
+	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "Castle teleport bypassed the graveyard");
+	require(game.maze_exit(false) == Game::MazeExit::GRAVEYARD, "Ordinary party wipe missed the graveyard");
+	game.characters.try_emplace(2, &ctx);
+	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "A hero outside the party prevented a wipe");
+	game.state->set_party({1, 2});
+	for (const auto status : {AFRAID, SILENCED}) {
+		game.characters.at(2).set_status(status);
+		require(game.maze_exit(true) == Game::MazeExit::TOWN, "A surviving companion missed the teleport");
+	}
+}
+
 auto check_inventory_slots() -> void {
 	Inventory pack;
 	Item sword;
@@ -452,6 +481,7 @@ int main(int argc, char **argv) {
 		check_party_gold(ctx, game);
 		check_healing_dice(ctx);
 		check_inventory_slots();
+		check_castle_teleport(ctx);
 		check_hit_points();
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
 	} catch (const std::exception &error) {
