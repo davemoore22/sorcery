@@ -223,6 +223,44 @@ auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
 	require(staged.get_id() == 0 && !staged.get_console_status(), "Wrong empty game defaults after swap");
 }
 
+auto check_healing_targets(const Context &ctx, Game &game) -> void {
+	using enum Enums::Magic::SpellID;
+	using enum Enums::Character::Status;
+	const auto id{game.state->get_party_characters().front()};
+	auto &priest{game.characters.at(id)};
+	priest[Enums::Character::Ability::CURRENT_LEVEL] = 11;
+	priest.create().level_up();
+	priest.set_status(OK);
+	auto magic{priest.magic()};
+	auto &spells{game.spellcasting()};
+	auto &patient{game.characters.try_emplace(id + 1, priest).first->second};
+	patient[Enums::Character::Ability::MAX_HP] = 10;
+	game.state->set_party({id, id + 1});
+
+	for (const auto spell : {DIOS, DIAL, DIALMA, MADI}) {
+		const auto level{ctx.resources->spells->get(spell).level};
+		for (const auto status : {DEAD, ASHES, LOST}) {
+			patient.set_current_hp(0);
+			patient.set_status(status);
+			magic.replenish_spells();
+			const auto before{magic.priest_current_spellpoints().at(level)};
+			spells.begin({.spell = spell, .caster_id = id, .target_id = {}});
+			require(spells.select_party_target(id + 1), "The priest should be able to choose again");
+			require(patient.get_current_hp() == 0, "A healing spell gave HP to a dead hero");
+			require(patient.get_status() == status, "Healing changed the patient's condition");
+			require(magic.priest_current_spellpoints() == magic.priest_max_spellpoints(),
+					"An invalid target cost a spell point");
+
+			patient.set_status(OK);
+			patient.set_current_hp(9);
+			spells.select_party_target(id + 1);
+			require(patient.get_current_hp() == 10, "Healing should stop at maximum HP");
+			require(magic.priest_current_spellpoints().at(level) + 1 == before, "Expected one cast");
+			spells.cancel();
+		}
+	}
+}
+
 auto check_expedition(Context &ctx, Game &game) -> void {
 	auto level{ctx.resources->levels->get(-9).value()};
 	game.state->set_current_level(&level);
@@ -355,6 +393,7 @@ int main(int argc, char **argv) {
 		ctx.game = &game;
 		check_restoration(ctx, game);
 		check_expedition(ctx, game);
+		check_healing_targets(ctx, game);
 		check_party_gold(ctx, game);
 		check_healing_dice(ctx);
 		check_inventory_slots();
