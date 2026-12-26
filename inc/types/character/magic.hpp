@@ -45,6 +45,7 @@ class ConstCharacterMagic {
 		explicit ConstCharacterMagic(const Character &character) noexcept;
 
 		auto can_cast(Enums::Magic::SpellType spell_type, int spell_level) const -> bool;
+		auto status_allows_field_casting() const -> bool;
 		auto get_calfo_uses_left() const -> int;
 		auto get_spells() const -> const std::vector<Spell> &;
 		auto priest_current_spellpoints() const -> const std::map<unsigned int, unsigned int> &;

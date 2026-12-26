@@ -1173,6 +1173,9 @@ auto Sorcery::ControllerMenuHandler::item_disabled(std::string_view component, i
 			if (spell_it == who.magic().get_spells().end())
 				return false;
 
+			if (!who.magic().status_allows_field_casting())
+				return true;
+
 			const auto &spell{*spell_it};
 			const std::map<unsigned int, unsigned int> *spell_points{};
 
