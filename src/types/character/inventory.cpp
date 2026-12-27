@@ -391,11 +391,13 @@ auto Sorcery::Inventory::replace_item(const unsigned int slot, Item item) -> boo
 	return true;
 }
 
-auto Sorcery::Inventory::get_regeneration() const -> int {
+auto Sorcery::Inventory::get_regeneration() const -> long long {
 
-	return std::ranges::fold_left(_items, 0, [](const int regeneration, const Item &item) {
-		return std::max(regeneration, item.get_regen());
-	});
+	// Character applies poison and other losses before limiting the total to an int.
+	long long total{0};
+	for (const auto &item : _items)
+		total += item.get_regen();
+	return total;
 }
 
 namespace Sorcery {
