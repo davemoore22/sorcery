@@ -119,7 +119,10 @@ auto Sorcery::Game::return_party_to_town() -> void {
 		auto &hero{characters.at(id)};
 		hero.set_poisoned_rate(0);
 		const auto status{hero.get_status()};
-		if (status == HELD || status == STONED || status == DEAD || status == ASHES) {
+		if (status == LOST) {
+			state->remove_character_by_id(id);
+			hero.set_location(Enums::Character::Location::NO_LOCATION);
+		} else if (status == HELD || status == STONED || status == DEAD || status == ASHES) {
 			state->remove_character_by_id(id);
 			hero.set_location(Enums::Character::Location::TEMPLE);
 		}

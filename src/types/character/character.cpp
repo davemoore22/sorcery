@@ -101,7 +101,7 @@ auto Sorcery::Character::set_location(const Enums::Character::Location value) ->
 	_location = value;
 
 	using enum Enums::Character::Location;
-	if (value == TAVERN || value == TEMPLE || value == TRAINING) {
+	if (value == TAVERN || value == TEMPLE || value == TRAINING || value == NO_LOCATION) {
 		coordinate = std::nullopt;
 		depth = std::nullopt;
 	}
