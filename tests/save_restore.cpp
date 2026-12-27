@@ -261,7 +261,7 @@ auto check_temple_patients(Context &ctx, Game &game) -> void {
 	game.wipe_data();
 	game.reset();
 	unsigned int id{0};
-	for (const auto status : {OK, HELD, DEAD, STONED, ASHES, AFRAID}) {
+	for (const auto status : {ASLEEP, HELD, DEAD, STONED, ASHES, AFRAID}) {
 		auto &hero{game.characters.try_emplace(++id, &ctx).first->second};
 		hero.create().create_class_alignment(Enums::Character::Class::FIGHTER, Enums::Character::Align::GOOD);
 		hero.create().finalise();
@@ -286,6 +286,8 @@ auto check_temple_patients(Context &ctx, Game &game) -> void {
 	}
 	require(game.characters.at(2).get_status() == HELD, "Returning to town cured paralysis");
 	require(game.characters.at(3).get_status() == DEAD, "Returning to town revived the dead");
+	require(game.characters.at(1).get_status() == OK && game.characters.at(6).get_status() == OK,
+			"Temporary combat status persisted in town");
 
 	auto &lost{game.characters.at(6)};
 	lost.set_status(LOST);
