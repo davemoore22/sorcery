@@ -102,10 +102,11 @@ auto Sorcery::Game::swap_saved_state(Game &other) noexcept -> void {
 }
 
 auto Sorcery::Game::maze_exit(bool returning_to_town) const -> MazeExit {
+	using enum MazeExit;
 	// Poison can kill the last survivor on the step that activates the teleporter.
 	if (party_wiped_out())
-		return MazeExit::GRAVEYARD;
-	return returning_to_town ? MazeExit::TOWN : MazeExit::NONE;
+		return GRAVEYARD;
+	return returning_to_town ? TOWN : NONE;
 }
 
 auto Sorcery::Game::party_wiped_out() const -> bool {

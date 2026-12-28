@@ -104,6 +104,7 @@ auto check_hit_points() -> void {
 auto check_castle_teleport(Context &ctx) -> void {
 	using enum Enums::Character::Ability;
 	using enum Enums::Character::Status;
+	using enum Game::MazeExit;
 	Game game{ctx, Game::Initialisation::EMPTY};
 	auto &hero{game.characters.try_emplace(1, &ctx).first->second};
 	game.state->set_party({1});
@@ -115,21 +116,21 @@ auto check_castle_teleport(Context &ctx) -> void {
 	hero[POISON_STRENGTH] = 2;
 	hero.apply_regeneration_and_poison();
 	require(hero.get_current_hp() == 1, "Expected a surviving hero");
-	require(game.maze_exit(false) == Game::MazeExit::NONE, "A survivor left without a teleport");
-	require(game.maze_exit(true) == Game::MazeExit::TOWN, "A survivor missed the castle teleport");
+	require(game.maze_exit(false) == NONE, "A survivor left without a teleport");
+	require(game.maze_exit(true) == TOWN, "A survivor missed the castle teleport");
 	hero.apply_regeneration_and_poison();
 	require(hero.get_status() == DEAD, "Poison did not kill the last hero");
-	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "Castle teleport bypassed the graveyard");
-	require(game.maze_exit(false) == Game::MazeExit::GRAVEYARD, "Ordinary party wipe missed the graveyard");
+	require(game.maze_exit(true) == GRAVEYARD, "Castle teleport bypassed the graveyard");
+	require(game.maze_exit(false) == GRAVEYARD, "Ordinary party wipe missed the graveyard");
 	game.state->set_party({1, 2});
-	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "A missing companion prevented a wipe");
+	require(game.maze_exit(true) == GRAVEYARD, "A missing companion prevented a wipe");
 	game.state->set_party({1});
 	game.characters.try_emplace(2, &ctx);
-	require(game.maze_exit(true) == Game::MazeExit::GRAVEYARD, "A hero outside the party prevented a wipe");
+	require(game.maze_exit(true) == GRAVEYARD, "A hero outside the party prevented a wipe");
 	game.state->set_party({1, 2});
 	for (const auto status : {AFRAID, SILENCED}) {
 		game.characters.at(2).set_status(status);
-		require(game.maze_exit(true) == Game::MazeExit::TOWN, "A surviving companion missed the teleport");
+		require(game.maze_exit(true) == TOWN, "A surviving companion missed the teleport");
 	}
 }
 
