@@ -322,8 +322,8 @@ auto Sorcery::MenuBuilder::_load_sick_characters(std::vector<std::string> &items
 	using enum Enums::Character::Status;
 
 	for (auto &[id, character] : _ctx.game->characters) {
-		const auto location{character.get_location()};
-		if (location == Enums::Character::Location::MAZE || location == Enums::Character::Location::NO_LOCATION)
+		if (const auto location{character.get_location()};
+			location == Enums::Character::Location::MAZE || location == Enums::Character::Location::NO_LOCATION)
 			continue;
 
 		if (character.get_status() == ASHES || character.get_status() == DEAD || character.get_status() == HELD ||
