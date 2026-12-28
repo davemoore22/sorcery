@@ -164,6 +164,7 @@ auto check_field_casting(Context &ctx, Game &game) -> void {
 }
 
 auto check_regeneration_limits(const Context &ctx) -> void {
+	using enum Enums::Character::Ability;
 	using enum Enums::Items::TypeID;
 	Inventory pack;
 	auto ring{ctx.resources->items->get(RING_OF_HEALING)};
@@ -172,11 +173,11 @@ auto check_regeneration_limits(const Context &ctx) -> void {
 	require(pack.add_type(ctx.resources->items->get(RING_OF_HEALING), false), "Cannot add unidentified ring");
 	Character hero{};
 	hero.inventory = pack;
-	hero[Enums::Character::Ability::HP_GAIN_PER_TURN] = 0;
-	hero[Enums::Character::Ability::HP_LOSS_PER_TURN] = 0;
-	hero[Enums::Character::Ability::POISON_STRENGTH] = std::numeric_limits<int>::max();
+	hero[HP_GAIN_PER_TURN] = 0;
+	hero[HP_LOSS_PER_TURN] = 0;
+	hero[POISON_STRENGTH] = std::numeric_limits<int>::max();
 	require(hero.get_hp_adjustment() == 1, "Healing was capped before applying poison");
-	hero[Enums::Character::Ability::POISON_STRENGTH] = 0;
+	hero[POISON_STRENGTH] = 0;
 	require(hero.get_hp_adjustment() == std::numeric_limits<int>::max(), "Overflow turned healing into damage");
 	require(pack.add_type(ctx.resources->items->get(RING_OF_DEATH), true), "Cannot add drain");
 	require(pack.get_regeneration() == std::numeric_limits<int>::max() - 2, "Healing was capped before drain");
