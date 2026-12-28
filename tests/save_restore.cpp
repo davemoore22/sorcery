@@ -22,6 +22,7 @@
 #include "types/state.hpp"
 #include <SDL.h> // Use SDL's portable entry point, including SDL_main on Windows.
 #include <filesystem>
+#include <format>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -265,7 +266,7 @@ auto check_temple_patients(Context &ctx, Game &game) -> void {
 		auto &hero{game.characters.try_emplace(++id, &ctx).first->second};
 		hero.create().create_class_alignment(Enums::Character::Class::FIGHTER, Enums::Character::Align::GOOD);
 		hero.create().finalise();
-		hero.create().set_name("Hero " + std::to_string(id));
+		hero.create().set_name(std::format("Hero {}", id));
 		hero.set_status(status);
 		hero.set_location(PARTY);
 		hero[Enums::Character::Ability::POISON_STRENGTH] = 1;
@@ -297,7 +298,7 @@ auto check_temple_patients(Context &ctx, Game &game) -> void {
 	game.return_party_to_town();
 	require(game.state->get_party_characters() == std::vector{1u}, "Lost hero stayed in the party");
 	require(lost.get_status() == LOST && lost.get_location() == NO_LOCATION, "Lost hero can still rejoin");
-	require(!lost.coordinate && !lost.depth, "Lost hero kept the previous maze location");
+	require(!lost.coordinate.has_value() && !lost.depth.has_value(), "Lost hero kept the previous maze location");
 	game.save_game();
 	game.characters.clear();
 	game.load_game();
