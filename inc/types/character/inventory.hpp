@@ -81,7 +81,7 @@ class Inventory {
 		auto is_equippable_category(const Enums::Items::Category category) -> bool;
 		auto is_equippable_category(const Enums::Items::Category category) const -> bool;
 		auto replace_item(unsigned int slot, Item item) -> bool;
-		auto get_regeneration() const -> int; // sum
+		auto get_regeneration() const -> long long;
 
 	private:
 		// Private Methods

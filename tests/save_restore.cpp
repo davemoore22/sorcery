@@ -163,6 +163,69 @@ auto check_field_casting(Context &ctx, Game &game) -> void {
 	require(game.state->get_lit_turns() > 5, "MILWA did not renew the light");
 }
 
+auto check_regeneration_limits(const Context &ctx) -> void {
+	using enum Enums::Character::Ability;
+	using enum Enums::Items::TypeID;
+	Inventory pack;
+	auto ring{ctx.resources->items->get(RING_OF_HEALING)};
+	ring.set_regen(std::numeric_limits<int>::max());
+	require(pack.add_type(ring, true), "Cannot add strong ring");
+	require(pack.add_type(ctx.resources->items->get(RING_OF_HEALING), false), "Cannot add unidentified ring");
+	Character hero{};
+	hero.inventory = pack;
+	hero[HP_GAIN_PER_TURN] = 0;
+	hero[HP_LOSS_PER_TURN] = 0;
+	hero[POISON_STRENGTH] = std::numeric_limits<int>::max();
+	require(hero.get_hp_adjustment() == 1, "Healing was capped before applying poison");
+	hero[POISON_STRENGTH] = 0;
+	require(hero.get_hp_adjustment() == std::numeric_limits<int>::max(), "Overflow turned healing into damage");
+	require(pack.add_type(ctx.resources->items->get(RING_OF_DEATH), true), "Cannot add drain");
+	require(pack.get_regeneration() == std::numeric_limits<int>::max() - 2, "Healing was capped before drain");
+	pack.clear();
+	ring.set_regen(std::numeric_limits<int>::min());
+	require(pack.add_type(ring, true), "Cannot add strong drain");
+	require(pack.add_type(ctx.resources->items->get(RING_OF_DEATH), true), "Cannot add second drain");
+	hero.inventory = pack;
+	require(hero.get_hp_adjustment() == std::numeric_limits<int>::min(), "Overflow turned damage into healing");
+}
+
+auto check_carried_regeneration(const Context &ctx) -> void {
+	using enum Enums::Items::TypeID;
+	using enum Enums::Character::Ability;
+	using enum Enums::Character::Status;
+	const auto &items{*ctx.resources->items};
+	Inventory pack;
+	require(pack.add_type(items.get(RING_OF_HEALING), true), "Cannot add healing ring");
+	require(pack.get_regeneration() == 1, "A healing ring should restore one HP");
+	require(pack.add_type(items.get(RING_OF_HEALING), true), "Cannot add second ring");
+	require(pack.get_regeneration() == 2, "Two healing rings should restore two HP");
+	require(pack.add_type(items.get(RING_OF_DEATH), true), "Cannot add death ring");
+	require(pack.get_regeneration() == -1, "Two healing rings and a death ring should drain one HP");
+	Inventory reversed;
+	Item drain{items.get(RING_OF_DEATH)};
+	drain.set_equipped(true);
+	reversed.add(drain);
+	require(reversed.add_type(items.get(RING_OF_HEALING), false), "Cannot add unidentified ring");
+	require(reversed.add_type(items.get(RING_OF_HEALING), true), "Cannot add healing ring");
+	require(reversed.get_regeneration() == -1, "Order or equipment changed the combined HP adjustment");
+	Character hero{};
+	hero.set_status(OK);
+	hero[MAX_HP] = 10;
+	hero.set_current_hp(4);
+	hero[HP_GAIN_PER_TURN] = 0;
+	hero[HP_LOSS_PER_TURN] = 0;
+	hero[POISON_STRENGTH] = 1;
+	require(hero.inventory.add_type(items.get(RING_OF_DEATH), true), "Cannot add death ring");
+	require(hero.inventory.get_regeneration() == -3, "A carried death ring should drain three HP");
+	hero.apply_regeneration_and_poison();
+	require(hero.get_current_hp() == 0 && hero.get_status() == DEAD, "Poison and drain should kill the hero");
+	require(hero.inventory.add_type(items.get(RING_OF_DEATH), true), "Cannot add second death ring");
+	require(hero.inventory.get_regeneration() == -6, "Two death rings should drain six HP");
+	require(hero.inventory.add_type(items.get(AMULET_OF_WERDNA), true), "Cannot add amulet");
+	require(hero.inventory.add_type(items.get(GARB_OF_LORDS), true), "Cannot add garb");
+	require(hero.inventory.get_regeneration() == 0, "The amulet and garb should offset two death rings");
+}
+
 auto check_party_gold(Context &ctx, Game &game) -> void {
 	game.state->set_party({});
 	game.divvy_party_gold();
@@ -447,6 +510,8 @@ int main(int argc, char **argv) {
 		ctx.game = &game;
 		check_restoration(ctx, game);
 		check_field_casting(ctx, game);
+		check_carried_regeneration(ctx);
+		check_regeneration_limits(ctx);
 		check_expedition(ctx, game);
 		check_healing_targets(ctx, game);
 		check_party_gold(ctx, game);
