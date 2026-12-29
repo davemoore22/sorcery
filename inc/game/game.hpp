@@ -112,6 +112,7 @@ class Game {
 		auto get_turns() const -> unsigned int;
 		auto divvy_party_gold() -> void;
 		auto move_party_to_tavern() -> void;
+		auto return_party_to_town() -> void;
 		auto pool_party_gold(unsigned int char_id) -> void;
 		[[nodiscard]] auto maze_exit(bool returning_to_town) const -> MazeExit;
 		[[nodiscard]] auto party_wiped_out() const -> bool;

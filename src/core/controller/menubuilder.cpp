@@ -301,7 +301,8 @@ auto Sorcery::MenuBuilder::_load_tavern_characters(std::vector<std::string> &ite
 		return;
 
 	for (auto &[id, character] : _ctx.game->characters) {
-		if (character.get_location() == Enums::Character::Location::TAVERN) {
+		if (character.get_location() == Enums::Character::Location::TAVERN &&
+			character.get_status() != Enums::Character::Status::LOST) {
 
 			items.emplace_back(std::format("{:^24}", character.full_desc_text()));
 			data.emplace_back(id);
@@ -321,6 +322,10 @@ auto Sorcery::MenuBuilder::_load_sick_characters(std::vector<std::string> &items
 	using enum Enums::Character::Status;
 
 	for (auto &[id, character] : _ctx.game->characters) {
+		if (const auto location{character.get_location()};
+			location == Enums::Character::Location::MAZE || location == Enums::Character::Location::NO_LOCATION)
+			continue;
+
 		if (character.get_status() == ASHES || character.get_status() == DEAD || character.get_status() == HELD ||
 			character.get_status() == STONED) {
 

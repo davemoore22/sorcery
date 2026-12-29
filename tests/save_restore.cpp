@@ -2,9 +2,10 @@
 #include "common/macro.hpp"
 #include "core/context.hpp"
 #include "core/controller/controller.hpp"
+#include "core/controller/menubuilder.hpp"
 #include "core/controller/menuhandler.hpp"
-#include "core/resources.hpp"
 #include "core/random.hpp"
+#include "core/resources.hpp"
 #include "core/system.hpp"
 #include "game/game.hpp"
 #include "game/spellcasting.hpp"
@@ -21,6 +22,7 @@
 #include "types/state.hpp"
 #include <SDL.h> // Use SDL's portable entry point, including SDL_main on Windows.
 #include <filesystem>
+#include <format>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -350,6 +352,68 @@ auto check_healing_dice(Context &ctx) -> void {
 	check_healing_spell(ctx, game, DIALMA, 3);
 }
 
+auto check_temple_patients(Context &ctx, Game &game) -> void {
+	using enum Enums::Character::Location;
+	using enum Enums::Character::Status;
+	game.wipe_data();
+	game.reset();
+	unsigned int id{0};
+	for (const auto status : {ASLEEP, HELD, DEAD, STONED, ASHES, AFRAID}) {
+		auto &hero{game.characters.try_emplace(++id, &ctx).first->second};
+		hero.create().create_class_alignment(Enums::Character::Class::FIGHTER, Enums::Character::Align::GOOD);
+		hero.create().finalise();
+		hero.create().set_name(std::format("Hero {}", id));
+		hero.set_status(status);
+		hero.set_location(PARTY);
+		hero[Enums::Character::Ability::POISON_STRENGTH] = 1;
+		require(game.save_character(hero) == id, "Unexpected saved hero ID");
+	}
+	game.state->set_party({6, 2, 3, 1, 4, 5});
+	game.return_party_to_town();
+	game.save_game();
+	game.characters.clear();
+	game.load_game();
+	require(game.characters.size() == 6, "Missing hero after returning to town");
+	require(game.state->get_party_characters() == std::vector<unsigned int>{6, 1},
+			"Returning patients stayed in the party or changed its order");
+	for (const auto &[number, hero] : game.characters) {
+		const auto location{number == 1 || number == 6 ? PARTY : TEMPLE};
+		require(hero.get_location() == location, "Incorrect destination after leaving the maze");
+		require(!hero.is_poisoned(), "Returning hero is still poisoned");
+	}
+	require(game.characters.at(2).get_status() == HELD, "Returning to town cured paralysis");
+	require(game.characters.at(3).get_status() == DEAD, "Returning to town revived the dead");
+	require(game.characters.at(1).get_status() == OK && game.characters.at(6).get_status() == OK,
+			"Temporary combat status persisted in town");
+
+	auto &lost{game.characters.at(6)};
+	lost.set_status(LOST);
+	lost.set_current_hp(0);
+	lost.coordinate = Coordinate{1, 1};
+	lost.depth = -1;
+	game.return_party_to_town();
+	require(game.state->get_party_characters() == std::vector{1u}, "Lost hero stayed in the party");
+	require(lost.get_status() == LOST && lost.get_location() == NO_LOCATION, "Lost hero can still rejoin");
+	require(!lost.coordinate.has_value() && !lost.depth.has_value(), "Lost hero kept the previous maze location");
+	game.save_game();
+	game.characters.clear();
+	game.load_game();
+	require(game.state->get_party_characters() == std::vector{1u}, "Lost hero rejoined after loading");
+	require(game.characters.at(6).get_status() == LOST && game.characters.at(6).get_location() == NO_LOCATION,
+			"Lost hero's permanent state did not survive loading");
+
+	game.characters.at(3).set_location(MAZE);
+	game.characters.at(4).set_location(TAVERN); // A patient saved before explicit temple routing.
+	MenuBuilder menus{ctx};
+	std::vector<std::string> items;
+	std::vector<int> ids;
+	menus.build("temple_heal_menu", 40, items, ids, false);
+	require(ids == std::vector{2, 4, 5}, "Temple listed a stranded or lost hero, or hid a town patient");
+	game.characters.at(6).set_location(TAVERN); // Older saves can put a lost hero in the tavern.
+	menus.build("add_menu", 40, items, ids, false);
+	require(ids == std::vector{4}, "Tavern offered a permanently lost hero");
+}
+
 auto check_empty_game(Context &ctx, unsigned int saved_id) -> void {
 	// Reuse storage that previously held a loaded game with its console on.
 	std::optional<Game> slot{std::in_place, ctx};
@@ -552,6 +616,7 @@ int main(int argc, char **argv) {
 		check_inventory_slots();
 		check_castle_teleport(ctx);
 		check_hit_points();
+		check_temple_patients(ctx, game);
 		std::cout << "Binary quickload and XML character restoration checks passed\n";
 	} catch (const std::exception &error) {
 		std::cerr << error.what() << '\n';
