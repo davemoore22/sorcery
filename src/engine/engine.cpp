@@ -408,15 +408,16 @@ auto Sorcery::Engine::start(const int mode) -> int {
 		// Popups block gameplay and module transitions, but they do not block rendering/ticking
 		if (!_ctx.ui->popup_manager->active()) {
 
-			// Check for return-to-town teleport
-			if (_ctx.controller->has_flag("want_return_to_town")) {
+			const auto returning{_ctx.controller->has_flag("want_return_to_town")};
+			if (returning)
 				_ctx.controller->unset_flag("want_return_to_town");
 
+			const auto destination{_ctx.game->maze_exit(returning)};
+			if (destination == Game::MazeExit::TOWN)
 				return _go_back_to_town();
-			}
 
 			// Check for party wipe
-			if (_check_for_wipe()) {
+			if (destination == Game::MazeExit::GRAVEYARD) {
 
 				_ctx.audio->set_track(Enums::Audio::Track::GRAVEYARD);
 				const auto result{_graveyard->start()};
@@ -985,18 +986,7 @@ auto Sorcery::Engine::_pit_oops() -> void {
 
 // Will return true in the event of a wipe
 auto Sorcery::Engine::_check_for_wipe() const -> bool {
-
-	const auto party{_ctx.game->state->get_party_characters()};
-	for (auto &[id, character] : _ctx.game->characters) {
-		if (std::find(party.begin(), party.end(), id) != party.end()) {
-			using enum Enums::Character::Status;
-			if ((character.get_status() == OK) || (character.get_status() == AFRAID) ||
-				(character.get_status() == SILENCED))
-				return false;
-		}
-	}
-
-	return true;
+	return _ctx.game->party_wiped_out();
 }
 
 auto Sorcery::Engine::_opposite_direction(const Enums::Map::Direction direction) const -> Enums::Map::Direction {

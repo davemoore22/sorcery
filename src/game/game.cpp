@@ -101,6 +101,27 @@ auto Sorcery::Game::swap_saved_state(Game &other) noexcept -> void {
 	std::swap(_events, other._events);
 }
 
+auto Sorcery::Game::maze_exit(bool returning_to_town) const -> MazeExit {
+	using enum MazeExit;
+	// Poison can kill the last survivor on the step that activates the teleporter.
+	if (party_wiped_out())
+		return GRAVEYARD;
+	return returning_to_town ? TOWN : NONE;
+}
+
+auto Sorcery::Game::party_wiped_out() const -> bool {
+	using enum Enums::Character::Status;
+	for (const auto id : state->get_party_characters()) {
+		const auto member{characters.find(id)};
+		if (member == characters.end())
+			continue;
+		const auto status{member->second.get_status()};
+		if (status == OK || status == AFRAID || status == SILENCED)
+			return false;
+	}
+	return true;
+}
+
 auto Sorcery::Game::reset() -> void {
 
 	_create_game();
